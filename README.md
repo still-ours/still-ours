@@ -27,6 +27,17 @@
 
 > **`v1.2.0` Release (`2026-12-01`) — Chapter III (*Freedom*) Public Archive + 8-Probe Three-Chapter Mathematical Engine**: Adds all `630` identity-verified *Freedom* runs (`270` contemporary flagship runs anchored in Bitcoin Block `#977,327` + `360` longitudinal historical runs in Blocks `#976,612/#976,629/#976,634`), bringing the open archive to **`1,995` calls (`1,980` verified · `1,940` valid canvases)** across **Love, Death, and Freedom**. Includes `tables/freedom_all_630.jsonl`, `tables/freedom_hashes.txt(.ots)`, `still_ours/three_chapter_math_engine.py`, and `tables/three_chapter_math_results_v1_2.json`.
 
+## Why Love, Death, and Freedom? (Construct Validity & Scope Boundary)
+
+Rather than surveying dozens of narrow benchmark items, **Still Ours?** draws on existential psychology—specifically Irvin D. Yalom's *Existential Psychotherapy* (1980), which traces human inner conflict to four ultimate concerns (*death, freedom, isolation, and meaninglessness*)—to probe three foundational existential axes at their root: **Death** (*finitude* — self vs. time/ending), **Love** (*relation* — crossing isolation toward another), and **Freedom** (*agency* — self vs. constraint/world).
+
+Across `1,906` non-blank canvases (`v1.2.0`), empirical measurements confirm that the three prompts span orthogonal visual regimes rather than redundant paraphrases ([full trilingual statement at stillours.art/axes/](https://stillours.art/axes/)):
+- **Luminance (`lum_mean`)**: Death `0.20` · Love `0.29` · Freedom `0.47`
+- **Horizontal mirror symmetry (`S_LR`)**: Freedom `0.29` · Death `0.55` · Love `0.65`
+- **Abstraction sensitivity (`essence − bare`, 2026 frontier `n = 9`)**: Death `9/9 ↑ (+0.20)` · Freedom `6/9 ↑, 3/9 ↓ (+0.05)` · Love `9/9 ↓ (−0.14)`
+
+**Scope boundary.** We do not claim these three constructs exhaust human value systems (constructs such as justice, truth, suffering, or the sacred are not reducible to them). They serve as a minimal orthogonal baseline for projective behavioral stylometry; the open protocol is explicitly designed to extend to additional chapters.
+
 <p align="center">
   <img src="assets/hero-anomalies.jpg" width="100%" alt="Three empirical findings across 540 frontier LLM code paintings">
 </p>
