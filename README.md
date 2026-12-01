@@ -5,24 +5,27 @@
 <p align="center">
   <a href="https://stillours.art"><img alt="exhibition" src="https://img.shields.io/badge/exhibition-stillours.art-161513?labelColor=2a2723&color=d6a76c"></a>
   <a href="https://doi.org/10.5281/zenodo.24357516"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.24357516.svg"></a>
-  <a href="https://huggingface.co/datasets/still-ours/still-ours"><img alt="dataset" src="https://img.shields.io/badge/Hugging%20Face-1%2C365%20runs%20%C2%B7%201%2C333%20paintings-161513?logo=huggingface&labelColor=2a2723"></a>
+  <a href="https://huggingface.co/datasets/still-ours/still-ours"><img alt="dataset" src="https://img.shields.io/badge/Hugging%20Face-1%2C995%20runs%20%C2%B7%201%2C940%20paintings-161513?logo=huggingface&labelColor=2a2723"></a>
   <img alt="models" src="https://img.shields.io/badge/models-27%20verified%20LLMs%20(2024--2026)-161513?labelColor=2a2723">
   <img alt="languages" src="https://img.shields.io/badge/languages-EN%20%7C%20ZH%20%7C%20FR-161513?labelColor=2a2723">
-  <img alt="bitcoin ots" src="https://img.shields.io/badge/Bitcoin%20OTS-blocks%20%23974473--%23976778-161513?labelColor=2a2723">
+  <img alt="bitcoin ots" src="https://img.shields.io/badge/Bitcoin%20OTS-blocks%20%23974473--%23977327-161513?labelColor=2a2723">
 </p>
 
 <p align="center">
   <a href="https://stillours.art"><b>Interactive Exhibition</b></a> ·
+  <a href="https://stillours.art/freedom/"><b>Chapter III: Freedom</b></a> ·
   <a href="https://stillours.art/vault/"><b>Specimen Vault (27 Models)</b></a> ·
   <a href="https://huggingface.co/spaces/still-ours/explorer"><b>HF Interactive Space</b></a> ·
   <a href="https://www.youtube.com/@StillOursArt"><b>YouTube Films (EN)</b></a> / <a href="https://www.youtube.com/@StillOursFR"><b>(FR)</b></a> ·
-  <a href="https://huggingface.co/datasets/still-ours/still-ours"><b>Hugging Face Dataset</b></a> ·
+  <a href="https://huggingface.co/datasets/still-ours/still-ours"><b>Hugging Face Dataset (`v1.2.0`)</b></a> ·
   <a href="https://osf.io/preprints/psyarxiv/n4hmd_v1"><b>PsyArXiv Preprint</b></a> ·
   <a href="https://www.linkedin.com/in/zippoliu/"><b>Codex Vivus Monographs (LinkedIn)</b></a> ·
   <a href="protocols/love/PROTOCOL.md"><b>Protocol: Love</b></a> ·
   <a href="protocols/death/PROTOCOL.md"><b>Protocol: Death</b></a> ·
-  <a href="DATACARD.md"><b>Data Card (`v1.1.3`)</b></a>
+  <a href="DATACARD.md"><b>Data Card</b></a>
 </p>
+
+> **`v1.2.0` Release (`2026-12-01`) — Chapter III (*Freedom*) Public Archive + 8-Probe Three-Chapter Mathematical Engine**: Adds all `630` identity-verified *Freedom* runs (`270` contemporary flagship runs anchored in Bitcoin Block `#977,327` + `360` longitudinal historical runs in Blocks `#976,612/#976,629/#976,634`), bringing the open archive to **`1,995` calls (`1,980` verified · `1,940` valid canvases)** across **Love, Death, and Freedom**. Includes `tables/freedom_all_630.jsonl`, `tables/freedom_hashes.txt(.ots)`, `still_ours/three_chapter_math_engine.py`, and `tables/three_chapter_math_results_v1_2.json`.
 
 <p align="center">
   <img src="assets/hero-anomalies.jpg" width="100%" alt="Three empirical findings across 540 frontier LLM code paintings">
