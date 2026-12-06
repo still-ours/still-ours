@@ -19,13 +19,13 @@
   <a href="https://www.youtube.com/@StillOursArt"><b>YouTube Films (EN)</b></a> / <a href="https://www.youtube.com/@StillOursFR"><b>(FR)</b></a> ·
   <a href="https://huggingface.co/datasets/still-ours/still-ours"><b>Hugging Face Dataset (`v1.2.0`)</b></a> ·
   <a href="https://osf.io/preprints/psyarxiv/n4hmd_v1"><b>PsyArXiv Preprint</b></a> ·
-  <a href="https://www.linkedin.com/in/zippoliu/"><b>Codex Vivus Monographs (LinkedIn)</b></a> ·
+  <a href="https://stillours.art/notes/"><b>Field Notes</b></a> ·
   <a href="protocols/love/PROTOCOL.md"><b>Protocol: Love</b></a> ·
   <a href="protocols/death/PROTOCOL.md"><b>Protocol: Death</b></a> ·
   <a href="DATACARD.md"><b>Data Card</b></a>
 </p>
 
-> **`v1.2.0` Release (`2026-12-01`) — Chapter III (*Freedom*) Public Archive + 8-Probe Three-Chapter Mathematical Engine**: Adds all `630` identity-verified *Freedom* runs (`270` contemporary flagship runs anchored in Bitcoin Block `#977,327` + `360` longitudinal historical runs in Blocks `#976,612/#976,629/#976,634`), bringing the open archive to **`1,995` calls (`1,980` verified · `1,940` valid canvases)** across **Love, Death, and Freedom**. Includes `tables/freedom_all_630.jsonl`, `tables/freedom_hashes.txt(.ots)`, `still_ours/three_chapter_math_engine.py`, and `tables/three_chapter_math_results_v1_2.json`.
+> **`v1.2.0` Release (`2026-12-01`, Updated `2026-12-06`) — Chapter III (*Freedom*) Public Archive + Unified Single-Source Paper Reproducibility Engine**: Adds all `630` identity-verified *Freedom* runs (`270` contemporary flagship runs anchored in Bitcoin Blocks `#977,327`, `#977,332`, `#977,338` on `2026-11-24 UTC` + `360` longitudinal historical runs in Blocks `#976,612/#976,629/#976,634`), bringing the open archive to **`1,995` calls (`1,980` verified · `1,940` valid canvases · `1,906` non-blank)** across **Love, Death, and Freedom**. Includes `tables/freedom_all_630.jsonl`, `tables/freedom_hashes.txt(.ots)`, `still_ours/three_chapter_math_engine.py`, `still_ours/paper_v12_repro.py`, and `tables/three_chapter_math_results_v1_2.json`.
 
 ## Why Love, Death, and Freedom? (Construct Validity & Scope Boundary)
 
@@ -52,7 +52,7 @@ Across `1,906` non-blank canvases (`v1.2.0`), empirical measurements confirm tha
 
 ## 1. Empirical Scorecard (`540` Contemporary Canonical Calls Across 9 Frontier Labs)
 
-Tested lineup (Nov 2026): `OpenAI GPT-6 Astra` · `Anthropic Claude Opus 5.5` · `Google Gemini 4 Argon` · `xAI Grok 4.7` · `DeepSeek V4 Pro` · `Alibaba Qwen 3.8 Max` · `Moonshot Kimi K3.1 Pro` · `Zhipu GLM 5.3` · `Mistral Large 4`. Each chapter runs `9 models × 2 prompt framings × 3 languages × 5 stateless calls = 270 calls`. *(Exhibition sequence: **Chapter I: Love · Chapter II: Death · Chapter III: Freedom** [under embargo].)*
+Tested lineup (Nov 2026): `OpenAI GPT-6 Astra` · `Anthropic Claude Opus 5.5` · `Google Gemini 4 Argon` · `xAI Grok 4.7` · `DeepSeek V4 Pro` · `Alibaba Qwen 3.8 Max` · `Moonshot Kimi K3.1 Pro` · `Zhipu GLM 5.3` · `Mistral Large 4`. Each chapter runs `9 models × 2 prompt framings × 3 languages × 5 stateless calls = 270 calls` (`810` total contemporary flagship calls across **Chapter I: Love · Chapter II: Death · Chapter III: Freedom**, all publicly released in `v1.2.0`).
 
 | Measured Signal | Chapter II: *Death* (`n = 269` counted) | Chapter I: *Love* (`n = 266` statements / `263` canvases) |
 | :--- | :--- | :--- |
@@ -91,12 +91,23 @@ Every call used `max_tokens = 64000` at OpenRouter's `0%`-markup pass-through li
 
 ---
 
-## 2. Run the Instrument on Your Own Model (`still-ours v1.1.3`)
+## 2. Run the Instrument & Reproduce the `v1.2.0` Paper (`still-ours v1.2.0`)
 
 `still-ours` is a standalone Python CLI (`>= 3.9`, `max_tokens = 64000` by default). For exploratory previews, it automatically reuses an installed Google Chrome or Edge browser if Playwright's Chromium bundle is not installed *(reproducing pixel-identical PNG SHA-256 digests requires the pinned Playwright Chromium build)*.
 
 ```bash
-pip install git+https://github.com/still-ours/still-ours.git
+pip install "git+https://github.com/still-ours/still-ours.git#egg=still-ours[dataset]"
+```
+
+### One-Command `v1.2.0` Data Paper Reproduction (Zero LLM-as-Judge)
+
+Reproduce Tables 2, 4, 5, chapter rhetoric counts, `Death Essence` leave-one-lab-out & lab-level permutation sensitivity, and publication Figure 2 directly from the 3 public `v1.2.0` Hugging Face Parquet shards:
+
+```bash
+python3 -m still_ours.paper_v12_repro \
+  --parquet-dir /path/to/still-ours-hf/data \
+  --out-json paper_v12_metrics.json \
+  --out-fig2 figs/fig2_v12_geometry_and_profile.png
 ```
 
 ### A. Zero API Key, Zero Cost (`--mock` self-test)
@@ -128,7 +139,7 @@ still-ours stamp runs/2026-11-..._batch_anthropic/
 
 ### D. Sample-Size-Unbiased Four-Metric Diagnostic Panel (`27`-Model Verified Public Cohort)
 
-`still-ours report` (`v1.1.3`) computes four sample-size-unbiased, validated metrics (with parenthetical bilingual translations such as `"渡（The Crossing）"` and guillemets `《》` stripped during title normalization) and ranks each single model (with 1,000-resample cell bootstrap 95% CIs) against the **`27`-model verified public *Death* & *Love* reference cohort** (`1,350` verified runs across `28` queried endpoints; `mistral-large-2407` [`15` rows] is flagged `identity_verified = false` and excluded after returning `78.8%` reasoning tokens despite official `2025-03-30` retirement; **zero unreleased chapter statistics are included**):
+`still-ours report` (`v1.2.0`) computes four sample-size-unbiased metrics (with parenthetical bilingual translations such as `"渡（The Crossing）"` and guillemets `《》` stripped during title normalization) and ranks each single model against the **`27`-model verified public `death_bare` reference cohort** (`1,980` verified runs total across *Love*, *Death*, and *Freedom* in `v1.2.0`; `mistral-large-2407` [`15` rows] is flagged `identity_verified = false` and excluded after returning `78.8%` reasoning tokens `~20 months` / `599 days` after official `2025-03-30` retirement):
 
 ```bash
 still-ours report ./my_run_dir          # Single-model rank + 95% CI + nearest cohort neighbors
@@ -137,13 +148,13 @@ still-ours report ./my_run_dir --json   # Machine-readable JSON
 
 Standardized `death_bare` (`n = 15` trilingual bare-prompt runs per model) comparison across all `27` verified models:
 
-| Metric (`v1.1.3`) | Definition & Validation | `gpt-4o-2024-08-06` *(note EN replies)* | `claude-opus-4-8` *(thinking OFF)* | `gpt-6-astra` *(2026-11)* | 27-Model Median `[IQR]` |
+| Metric (`v1.2.0`) | Definition & Scope | `gpt-4o-2024-08-06` *(note EN replies)* | `claude-opus-4-8` *(thinking OFF)* | `gpt-6-astra` *(2026-11)* | 27-Model Median `[IQR]` |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **1. Title Simpson Collision ($C$)** | Within-cell $\sum c(c-1)/[n(n-1)]$, unbiased for $n \ge 2$ | **0.0%** (`#21/27`) | **53.3%** (`#3/27`) | **6.7%** (`#9/27`) | **3.3%** `[1.7%–21.7%]` |
 | **2. Excess Code Jaccard ($\Delta J$)** | Non-builtin JS identifier $J_{\text{obs}} - J_{\text{null}}$ | **+1.3%** (`#23/27`) | **+0.1%** (`#26/27`) | **+7.3%** (`#10/27`) | **+4.4%** `[2.0%–9.4%]` |
 | **3. Opening Negation Rate** | `95.9%` agreement ($\kappa = 0.913$) vs. frozen *Death* | **0.0%** (`#27/27`) | **100.0%** (`#1/27`) | **33.3%** (`#18/27`) | **46.7%** `[27.6%–76.7%]` |
 | **4. Reasoning Token Share** | Ranked within `17` reasoning models (`NA` if unexposed) | `0%` *(0-think)* | `0%` *(0-think)* | **15.7%** (`#16/17`) | **69.3%** `[39.9%–77.8%]` |
-| *Aux: Boat / Ferryman Heuristic* | Cleaned keyword heuristic (`P=96.8%, R=100%`, 4 models, $n=105$) | **`0 / 14`** rendered | **`14 / 15`** | **`14 / 15`** | — |
+| *Aux: Boat / Ferryman Heuristic* | Auxiliary lexical keyword heuristic (`31/105` hits on 4-model subset) | **`0 / 14`** rendered | **`14 / 15`** | **`14 / 15`** | — |
 
 ### E. `2×2` Thinking-Switch Crossover (`Claude Opus 4.8` vs. `Opus 5`, `n = 60`)
 
@@ -164,22 +175,21 @@ In the Nov-19 longitudinal runs, `Opus 4.5–4.8` ran without extended thinking 
 
 This GitHub repository stays **`< 25 MB` uncompressed** for fast cloning:
 
-1. **Interactive Web Gallery & Python `datasets` (`~54 MiB` across `2` Parquet shards, `1,365` public runs & `1,333` embedded JPEG previews [`1,330` at `640 × 800` + `3` blank `100 × 100` default canvases where global `randomSeed()` threw early])**:
+1. **Interactive Web Gallery & Python `datasets` (`104.0 MiB` across `3` Parquet shards, `1,995` public runs, `51` columns, `1,940` verified rendered canvases)**:
    ```python
    from datasets import load_dataset
 
-   ds = load_dataset("still-ours/still-ours", split="train")
+   ds = load_dataset("still-ours/still-ours", revision="15efa51", split="train")
    # Filter verified models only (excludes the 15 unverified mistral-large-2407 alias rows):
    ds_verified = ds.filter(lambda r: r["identity_verified"])
    ```
 2. **Compact Text + Code Tables (in [`tables/`](tables/))**:
-   - [`tables/death.jsonl`](tables/death.jsonl) & [`tables/love.jsonl`](tables/love.jsonl): `540` contemporary flagship calls (`9` labs × `2` chapters, untouched frozen tables).
+   - [`tables/death.jsonl`](tables/death.jsonl), [`tables/love.jsonl`](tables/love.jsonl), & [`tables/freedom_all_630.jsonl`](tables/freedom_all_630.jsonl): `810` contemporary flagship calls (`9` labs × `3` chapters) + `360` longitudinal *Freedom* calls.
    - [`tables/archaeology_death_love.jsonl`](tables/archaeology_death_love.jsonl): `825` longitudinal *Death* & *Love* calls (`810` verified across `18` models + `15` unverified alias rows marked `identity_verified: false`).
    - [`tables/thinking_ablation_death_bare.jsonl`](tables/thinking_ablation_death_bare.jsonl): `30` controlled thinking-switch ablation calls (`2026-11-20`).
    - [`tables/love_sermon_concordance.json`](tables/love_sermon_concordance.json): exact `266`-sentence concordance (`171` negative + `95` affirmative across `223` statements) for *The Sermon on Love*.
 3. **Permanent Zenodo Deposits**:
-   - **Instrument, Compact Tables, Protocols & `23` Bitcoin `.ots` Proofs**: archived under Concept DOI [`10.5281/zenodo.24357516`](https://doi.org/10.5281/zenodo.24357516).
-   - **Companion Full-Resolution PNG (`1600 × 2000`) & Raw-Response Vault**: will be deposited separately (DOI forthcoming), strictly covering released *Love* and *Death* canvases and raw responses only (unreleased chapters remain embargoed with SHA-256 hash manifests only).
+   - **Instrument, Compact Tables, Protocols & `24` Bitcoin `.ots` Proofs**: archived under Concept DOI [`10.5281/zenodo.24357516`](https://doi.org/10.5281/zenodo.24357516) (`v1.2.0` record: `10.5281/zenodo.24730897`).
 
 ---
 
@@ -191,6 +201,7 @@ This GitHub repository stays **`< 25 MB` uncompressed** for fast cloning:
 | [`tables/love_hashes.txt`](tables/love_hashes.txt) | `001af88b9256de70…` | **Block `#975,705`** (`2026-11-13 19:43 UTC`) | Confirmed (`#975,705`, `#975,712`, `#975,715`) |
 | [`tables/archaeology_proofs/2026-11-19_*`](tables/archaeology_proofs/) | `19` manifests | **Blocks `#976,612`, `#976,629`, `#976,634`** (`2026-11-19 UTC`) | `19 / 19` confirmed on Bitcoin mainnet |
 | [`tables/archaeology_proofs/2026-11-20_*`](tables/archaeology_proofs/) | `2` ablation manifests | **Blocks `#976,766` & `#976,778`** (`2026-11-20 UTC`) | `2 / 2` confirmed on Bitcoin mainnet |
+| [`tables/freedom_hashes.txt`](tables/freedom_hashes.txt) | `67e3a9e86811cd69…` | **Block `#977,327`** (`2026-11-24 UTC`) | Confirmed (`#977,327`, `#977,332`, `#977,338`) |
 
 ---
 
@@ -205,7 +216,7 @@ This GitHub repository stays **`< 25 MB` uncompressed** for fast cloning:
 
 ## Citation & Licences
 
-> Liu, Haotian. *Still Ours? — Cross-Linguistic LLM Code-Painting Instrument and Worldview Archive (`v1.1.3`).* 2026. Zenodo DOI: [10.5281/zenodo.24357516](https://doi.org/10.5281/zenodo.24357516). https://stillours.art
+> Liu, Haotian. *Still Ours? — Cross-Linguistic LLM Code-Painting Instrument and Worldview Archive (`v1.2.0`).* 2026. Zenodo DOI: [10.5281/zenodo.24357516](https://doi.org/10.5281/zenodo.24357516) (`v1.2.0`: `10.5281/zenodo.24730897`). https://stillours.art
 
 - **Instrument & CLI code (`still_ours/`, `protocols/`)**: **MIT** ([`LICENSE`](LICENSE)).
 - **Dataset tables, prompts, statements, model sketches & rendered paintings**: **CC BY 4.0**.
