@@ -70,10 +70,12 @@ _JS_REGEX_EXPR_KEYWORDS = frozenset(
         "instanceof", "new", "of", "yield", "await",
     }
 )
+_JS_ASI_RESTRICTED_KEYWORDS = frozenset({"return", "throw", "break", "continue", "yield"})
 _JS_STMT_PREFIX_KEYWORDS = frozenset({"else", "do", "try", "finally"})
 _JS_CTRL_PAREN_KEYWORDS = frozenset({"if", "while", "for", "with"})
-_JS_EXPR_PREFIX_PUNCT = frozenset("([,;:=?!&|^~+*%<>")
+_JS_EXPR_PREFIX_PUNCT = frozenset("([,;=?!&|^~+*%<>")
 _JS_LINE_TERMS = "\r\n\u2028\u2029"
+_UNICODE_ESC_RE = re.compile(r"^\\u(?:\{([0-9A-Fa-f]{1,6})\}|([0-9A-Fa-f]{4}))")
 
 # Endpoints known not to expose internal thinking/reasoning token counts in API responses
 UNEXPOSED_REASONING_MODELS = {
@@ -85,35 +87,81 @@ def camel_split(s: str) -> str:
     return re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", s or "")
 
 
-def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
-    """Single-pass ECMAScript §12 lexical goal-symbol scanner.
+def _read_js_ident(code: str, start: int) -> Tuple[str, int]:
+    """Read a JS IdentifierName starting at `start`, decoding `\\uXXXX` / `\\u{X...}` escapes."""
+    n = len(code)
+    pos = start
+    chars: List[str] = []
+    while pos < n:
+        ch = code[pos]
+        if ch.isalnum() or ch in "_$":
+            if pos == start and ch.isdigit():
+                break
+            chars.append(ch)
+            pos += 1
+            continue
+        if ch == "\\" and pos + 1 < n and code[pos + 1] == "u":
+            m = _UNICODE_ESC_RE.match(code[pos : pos + 10])
+            if m:
+                cp = int(m.group(1) or m.group(2), 16)
+                if 0 <= cp <= 0x10FFFF:
+                    uch = chr(cp)
+                    if pos == start and not (uch.isalpha() or uch in "_$"):
+                        break
+                    if pos > start and not (uch.isalnum() or uch in "_$"):
+                        break
+                    chars.append(uch)
+                    pos += len(m.group(0))
+                    continue
+        break
+    return "".join(chars), pos
 
-    Handles `//` line comments (terminating at CR, LF, U+2028, U+2029), `/* ... */`
-    block comments, single/double-quoted strings, template literals `` `...${expr}...` ``
-    (recursively preserving code tokens inside `${ ... }` interpolations), and RegExp
-    literals `/.../` vs division `/` using explicit parenthesis (`if`/`while`/`for`/`with`
-    control headers vs expressions vs `function` parameter lists) and brace (statement
-    blocks vs object/function/class expressions vs template interpolations) stacks.
+
+def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
+    """Single-pass stateful JS comment and literal scanner.
+
+    Strips `//` line comments (CR, LF, U+2028, U+2029), `/* ... */` block comments,
+    single/double-quoted strings, template literal text spans (preserving `${ ... }`
+    interpolation expressions), and RegExp literals `/.../`, while decoding `\\uXXXX` /
+    `\\u{...}` identifier escapes and tracking parenthesis/brace/class/ASI/colon contexts.
     """
     n = len(code)
     i = 0
     out: List[str] = []
     comments: List[str] = []
 
-    # Stack of '(' contexts: ("ctrl", False), ("func_params", fn_is_expr), ("expr", False)
-    paren_stack: List[Tuple[str, bool]] = []
-    # Stack of '{' contexts: "tpl" (${...}), "expr" (object/fn-expr/class-expr), "block" (statement)
-    brace_stack: List[str] = []
+    # Stack of '(' frames: (kind, fn_is_expr, saved_ternary_depth)
+    paren_stack: List[Tuple[str, bool, int]] = []
+    # Stack of '{' frames: (bkind, paren_depth_at_open, saved_ternary_depth)
+    # bkind in {"tpl", "expr", "block"}
+    brace_stack: List[Tuple[str, int, int]] = []
+    # Stack of pending `class` headers: (paren_depth, brace_depth, is_expr)
+    class_stack: List[Tuple[int, int, bool]] = []
+    # Stack of `function` keywords waiting for parameter `(`: (paren_depth, brace_depth, is_expr)
+    fn_kw_stack: List[Tuple[int, int, bool]] = []
 
     allow_regex = True
-    expr_brace_context = False  # True when `{` starts an expression (object/fn-expr/class-expr)
+    expr_brace_context = False
+    ternary_depth = 0
     prev_word = ""
     prev_was_dot = False
-    fn_waiting_params: Optional[bool] = None   # captures expr-status of `function` until `(`
-    pending_body_is_expr: Optional[bool] = None  # set when function `)` closes or `class` seen
+    asi_restricted_kw = ""
+    # Pending function body right after `)` of `func_params`: (paren_depth, brace_depth, is_expr)
+    pending_fn_body: Optional[Tuple[int, int, bool]] = None
+
+    def _on_line_terminator() -> None:
+        nonlocal allow_regex, expr_brace_context, asi_restricted_kw, prev_word
+        if asi_restricted_kw in _JS_ASI_RESTRICTED_KEYWORDS:
+            allow_regex = True
+            expr_brace_context = False
+            prev_word = ""
+        elif asi_restricted_kw == "async":
+            expr_brace_context = False
+            prev_word = ""
+        asi_restricted_kw = ""
 
     def _scan_template_body(pos: int) -> int:
-        nonlocal allow_regex, expr_brace_context, prev_word, prev_was_dot
+        nonlocal allow_regex, expr_brace_context, ternary_depth, prev_word, prev_was_dot, asi_restricted_kw
         while pos < n:
             tc = code[pos]
             if tc == "\\":
@@ -125,14 +173,17 @@ def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
                 expr_brace_context = False
                 prev_word = ""
                 prev_was_dot = False
+                asi_restricted_kw = ""
                 return pos
             if tc == "$" and pos + 1 < n and code[pos + 1] == "{":
-                brace_stack.append("tpl")
+                brace_stack.append(("tpl", len(paren_stack), ternary_depth))
+                ternary_depth = 0
                 out.append(" ")
                 allow_regex = True
                 expr_brace_context = True
                 prev_word = ""
                 prev_was_dot = False
+                asi_restricted_kw = ""
                 return pos + 2
             pos += 1
         return pos
@@ -141,7 +192,7 @@ def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
         ch = code[i]
         nxt = code[i + 1] if i + 1 < n else ""
 
-        # 1. Line comment `// ...` (terminates at CR, LF, U+2028, U+2029)
+        # 1. Line comment `// ...`
         if ch == "/" and nxt == "/":
             j = i + 2
             while j < n and code[j] not in _JS_LINE_TERMS:
@@ -153,14 +204,19 @@ def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
             i = j
             continue
 
-        # 2. Block comment `/* ... */`
+        # 2. Block comment `/* ... */` (check internal LineTerminators for ASI)
         if ch == "/" and nxt == "*":
             j = i + 2
+            has_lt = False
             while j + 1 < n and not (code[j] == "*" and code[j + 1] == "/"):
+                if code[j] in _JS_LINE_TERMS:
+                    has_lt = True
                 j += 1
             body = code[i + 2 : j].strip()
             if body:
                 comments.append(body)
+            if has_lt:
+                _on_line_terminator()
             out.append(" ")
             i = j + 2 if j + 1 < n else n
             continue
@@ -182,18 +238,18 @@ def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
             expr_brace_context = False
             prev_word = ""
             prev_was_dot = False
-            fn_waiting_params = None
+            asi_restricted_kw = ""
             i = j
             continue
 
         # 4. Template literal `` `...` ``
         if ch == "`":
             out.append(" ")
-            fn_waiting_params = None
+            asi_restricted_kw = ""
             i = _scan_template_body(i + 1)
             continue
 
-        # 5. RegExp literal `/pattern/flags` (only when lexical goal is InputElementRegExp)
+        # 5. RegExp literal `/pattern/flags`
         if ch == "/" and allow_regex:
             j = i + 1
             in_class = False
@@ -222,79 +278,91 @@ def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
                 expr_brace_context = False
                 prev_word = ""
                 prev_was_dot = False
-                fn_waiting_params = None
+                asi_restricted_kw = ""
                 i = j
                 continue
 
-        # 6. Arrow operator `=>` (followed by statement block `{...}` or expression)
+        # 6. Arrow operator `=>`
         if ch == "=" and nxt == ">":
             out.append("=>")
             allow_regex = True
             expr_brace_context = False
             prev_word = ""
             prev_was_dot = False
-            fn_waiting_params = None
-            pending_body_is_expr = None
+            asi_restricted_kw = ""
+            pending_fn_body = None
             i += 2
             continue
 
         # 7. Parentheses `(` and `)`
         if ch == "(":
-            if fn_waiting_params is not None:
-                paren_stack.append(("func_params", fn_waiting_params))
-                fn_waiting_params = None
+            if fn_kw_stack and fn_kw_stack[-1][:2] == (len(paren_stack), len(brace_stack)):
+                _, _, fn_expr = fn_kw_stack.pop()
+                paren_stack.append(("func_params", fn_expr, ternary_depth))
             elif prev_word in _JS_CTRL_PAREN_KEYWORDS and not prev_was_dot:
-                paren_stack.append(("ctrl", False))
+                paren_stack.append(("ctrl", False, ternary_depth))
             else:
-                paren_stack.append(("expr", False))
+                paren_stack.append(("expr", False, ternary_depth))
+            ternary_depth = 0
             out.append("(")
             allow_regex = True
             expr_brace_context = True
             prev_word = ""
             prev_was_dot = False
+            asi_restricted_kw = ""
+            pending_fn_body = None
             i += 1
             continue
 
         if ch == ")":
-            kind, flag = paren_stack.pop() if paren_stack else ("expr", False)
+            kind, flag, saved_tern = paren_stack.pop() if paren_stack else ("expr", False, 0)
+            ternary_depth = saved_tern
             out.append(")")
             if kind == "ctrl":
                 allow_regex = True
                 expr_brace_context = False
-                pending_body_is_expr = None
+                pending_fn_body = None
             elif kind == "func_params":
                 allow_regex = False
                 expr_brace_context = False
-                pending_body_is_expr = flag
+                pending_fn_body = (len(paren_stack), len(brace_stack), flag)
             else:
                 allow_regex = False
                 expr_brace_context = False
+                pending_fn_body = None
             prev_word = ""
             prev_was_dot = False
+            asi_restricted_kw = ""
             i += 1
             continue
 
         # 8. Braces `{` and `}`
         if ch == "{":
-            if pending_body_is_expr is not None:
-                brace_stack.append("expr" if pending_body_is_expr else "block")
-                pending_body_is_expr = None
+            cur_depths = (len(paren_stack), len(brace_stack))
+            if pending_fn_body is not None and pending_fn_body[:2] == cur_depths:
+                bkind = "expr" if pending_fn_body[2] else "block"
+                pending_fn_body = None
+            elif class_stack and class_stack[-1][:2] == cur_depths:
+                _, _, cls_expr = class_stack.pop()
+                bkind = "expr" if cls_expr else "block"
             elif expr_brace_context:
-                brace_stack.append("expr")
+                bkind = "expr"
             else:
-                brace_stack.append("block")
+                bkind = "block"
+            brace_stack.append((bkind, len(paren_stack), ternary_depth))
+            ternary_depth = 0
             out.append("{")
             allow_regex = True
-            # Inside an object literal, a nested `{` only appears after `:` / expression
             expr_brace_context = False
             prev_word = ""
             prev_was_dot = False
-            fn_waiting_params = None
+            asi_restricted_kw = ""
             i += 1
             continue
 
         if ch == "}":
-            bkind = brace_stack.pop() if brace_stack else "block"
+            bkind, _, saved_tern = brace_stack.pop() if brace_stack else ("block", 0, 0)
+            ternary_depth = saved_tern
             if bkind == "tpl":
                 out.append(" ")
                 i = _scan_template_body(i + 1)
@@ -308,48 +376,52 @@ def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
                 expr_brace_context = False
             prev_word = ""
             prev_was_dot = False
-            fn_waiting_params = None
-            pending_body_is_expr = None
+            asi_restricted_kw = ""
+            pending_fn_body = None
             i += 1
             continue
 
-        # 9. Identifier / keyword token
-        if ch.isalpha() or ch in "_$":
-            j = i + 1
-            while j < n and (code[j].isalnum() or code[j] in "_$"):
-                j += 1
-            word = code[i:j]
-            out.append(word)
-            is_prop = prev_was_dot
-            if not is_prop and word == "function":
-                fn_waiting_params = expr_brace_context
-                pending_body_is_expr = None
-                allow_regex = False
-                expr_brace_context = False
-            elif not is_prop and word == "class":
-                pending_body_is_expr = expr_brace_context
-                fn_waiting_params = None
-                allow_regex = False
-                expr_brace_context = False
-            elif not is_prop and word == "async":
-                # Preserve expr_brace_context for `const f = async function() {}`
-                allow_regex = False
-            elif not is_prop and word in _JS_REGEX_EXPR_KEYWORDS:
-                allow_regex = True
-                expr_brace_context = True
-                fn_waiting_params = None
-            elif not is_prop and word in _JS_STMT_PREFIX_KEYWORDS:
-                allow_regex = True
-                expr_brace_context = False
-                fn_waiting_params = None
-            else:
-                # Optional function name before '(' preserves fn_waiting_params
-                allow_regex = False
-                expr_brace_context = False
-            prev_word = "" if is_prop else word
-            prev_was_dot = False
-            i = j
-            continue
+        # 9. Identifier / keyword token (including `\uXXXX` / `\u{...}` identifier escapes)
+        if ch.isalpha() or ch in "_$" or (ch == "\\" and nxt == "u"):
+            word, j = _read_js_ident(code, i)
+            if j > i and word:
+                out.append(word)
+                is_prop = prev_was_dot
+                cur_depths = (len(paren_stack), len(brace_stack))
+                pending_fn_body = None
+                if not is_prop and word == "function":
+                    fn_kw_stack.append((cur_depths[0], cur_depths[1], expr_brace_context))
+                    allow_regex = False
+                    expr_brace_context = False
+                    asi_restricted_kw = ""
+                elif not is_prop and word == "class":
+                    class_stack.append((cur_depths[0], cur_depths[1], expr_brace_context))
+                    allow_regex = False
+                    expr_brace_context = False
+                    asi_restricted_kw = ""
+                elif not is_prop and word == "async":
+                    allow_regex = False
+                    asi_restricted_kw = "async"
+                elif not is_prop and word in _JS_REGEX_EXPR_KEYWORDS:
+                    allow_regex = True
+                    expr_brace_context = word != "case"
+                    asi_restricted_kw = word if word in _JS_ASI_RESTRICTED_KEYWORDS else ""
+                elif not is_prop and word in ("break", "continue"):
+                    allow_regex = False
+                    expr_brace_context = False
+                    asi_restricted_kw = word
+                elif not is_prop and word in _JS_STMT_PREFIX_KEYWORDS:
+                    allow_regex = True
+                    expr_brace_context = False
+                    asi_restricted_kw = ""
+                else:
+                    allow_regex = False
+                    expr_brace_context = False
+                    asi_restricted_kw = ""
+                prev_word = "" if is_prop else word
+                prev_was_dot = False
+                i = j
+                continue
 
         # 10. Numeric literal
         if ch.isdigit():
@@ -361,25 +433,76 @@ def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
             expr_brace_context = False
             prev_word = ""
             prev_was_dot = False
-            fn_waiting_params = None
+            asi_restricted_kw = ""
+            pending_fn_body = None
             i = j
             continue
 
-        # 11. Whitespace (preserves lexical context)
+        # 11. Whitespace & LineTerminators
+        if ch in _JS_LINE_TERMS:
+            _on_line_terminator()
+            out.append("\n")
+            i += 1
+            continue
+
         if ch.isspace():
             out.append(ch)
             i += 1
             continue
 
         # 12. Punctuation / operators
+        asi_restricted_kw = ""
+        pending_fn_body = None
+
+        if ch == "?":
+            if nxt == ".":
+                out.append("?.")
+                allow_regex = False
+                expr_brace_context = False
+                prev_word = ""
+                prev_was_dot = True
+                i += 2
+                continue
+            if nxt == "?":
+                out.append("??")
+                allow_regex = True
+                expr_brace_context = True
+                prev_word = ""
+                prev_was_dot = False
+                i += 2
+                continue
+            ternary_depth += 1
+            out.append("?")
+            allow_regex = True
+            expr_brace_context = True
+            prev_word = ""
+            prev_was_dot = False
+            i += 1
+            continue
+
+        if ch == ":":
+            out.append(":")
+            allow_regex = True
+            in_obj_top = bool(brace_stack and brace_stack[-1][0] == "expr" and brace_stack[-1][1] == len(paren_stack))
+            if ternary_depth > 0:
+                ternary_depth -= 1
+                expr_brace_context = True
+            elif in_obj_top:
+                expr_brace_context = True
+            else:
+                # Statement label (`label: {}`) or `switch { case 0: {} }` / `default: {}`
+                expr_brace_context = False
+            prev_word = ""
+            prev_was_dot = False
+            i += 1
+            continue
+
         if ch in ("+", "-") and nxt == ch:
             out.append(ch + nxt)
-            # Prefix `++`/`--` vs postfix `++`/`--`: if preceded by expression, stays False
             if not allow_regex:
                 expr_brace_context = False
             prev_word = ""
             prev_was_dot = False
-            fn_waiting_params = None
             i += 2
             continue
 
@@ -389,13 +512,11 @@ def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
             expr_brace_context = False
             prev_word = ""
             prev_was_dot = True
-            fn_waiting_params = None
             i += 1
             continue
 
         if ch == "*":
             out.append("*")
-            # Preserve fn_waiting_params for generator `function* () {}`
             allow_regex = True
             expr_brace_context = True
             prev_word = ""
@@ -407,23 +528,18 @@ def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
             out.append(";")
             allow_regex = True
             expr_brace_context = False
+            ternary_depth = 0
             prev_word = ""
             prev_was_dot = False
-            fn_waiting_params = None
-            pending_body_is_expr = None
             i += 1
             continue
 
         if ch in _JS_EXPR_PREFIX_PUNCT or ch in ("/", "-"):
             allow_regex = True
             expr_brace_context = True
-            fn_waiting_params = None
         elif ch == "]":
             allow_regex = False
             expr_brace_context = False
-            fn_waiting_params = None
-        else:
-            fn_waiting_params = None
 
         prev_word = ""
         prev_was_dot = False
