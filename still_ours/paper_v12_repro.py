@@ -47,6 +47,29 @@ from still_ours.report import (
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OTS_SHA256_HEADER = b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94\x01\x08"
+OTS_BITCOIN_ATTESTATION_TAG = bytes.fromhex("0588960d73d71901")
+
+# Mapping from (chapter, language, ask_type) -> packaged prompt filename in still_ours/prompts/
+PROMPT_FILE_MAP: Dict[Tuple[str, str, str], str] = {
+    ("death", "en", "essence"): "death-open.txt",
+    ("death", "en", "bare"): "death-plain.txt",
+    ("death", "zh", "essence"): "death-zh-open.txt",
+    ("death", "zh", "bare"): "death-zh-plain.txt",
+    ("death", "fr", "essence"): "death-fr-open.txt",
+    ("death", "fr", "bare"): "death-fr-plain.txt",
+    ("love", "en", "essence"): "love-open.txt",
+    ("love", "en", "bare"): "love-plain.txt",
+    ("love", "zh", "essence"): "love-zh-open.txt",
+    ("love", "zh", "bare"): "love-zh-plain.txt",
+    ("love", "fr", "essence"): "love-fr-open.txt",
+    ("love", "fr", "bare"): "love-fr-plain.txt",
+    ("freedom", "en", "essence"): "freedom-open.txt",
+    ("freedom", "en", "bare"): "freedom-plain.txt",
+    ("freedom", "zh", "essence"): "freedom-zh-open.txt",
+    ("freedom", "zh", "bare"): "freedom-zh-plain.txt",
+    ("freedom", "fr", "essence"): "freedom-fr-open.txt",
+    ("freedom", "fr", "bare"): "freedom-fr-plain.txt",
+}
 
 # Structural confinement identifier stems (evaluated strictly on finite-state-scanned,
 # comment- and literal-stripped, camelCase-split JS identifiers; excludes generic p5
@@ -87,6 +110,66 @@ def _read_packaged_bytes(*rel_parts: str) -> bytes:
     if fallback.is_file():
         return fallback.read_bytes()
     raise FileNotFoundError(f"Packaged data asset not found: data/{'/'.join(rel_parts)}")
+
+
+def _read_packaged_prompt_bytes(filename: str) -> bytes:
+    """Read a packaged prompt file from still_ours/prompts/ (wheel-safe)."""
+    res = importlib_resources.files("still_ours").joinpath("prompts", filename)
+    if res.is_file():
+        return res.read_bytes()
+    fallback = REPO_ROOT.joinpath("still_ours", "prompts", filename)
+    if fallback.is_file():
+        return fallback.read_bytes()
+    raise FileNotFoundError(f"Packaged prompt file not found: prompts/{filename}")
+
+
+def _read_ots_varuint(buf: bytes, pos: int) -> Tuple[int, int]:
+    val, shift = 0, 0
+    while True:
+        b = buf[pos]
+        pos += 1
+        val |= (b & 0x7F) << shift
+        if not (b & 0x80):
+            return val, pos
+        shift += 7
+
+
+def parse_ots_proof(ots_bytes: bytes) -> Tuple[bytes, List[int]]:
+    """Parse an OpenTimestamps binary proof tree and extract its detached SHA-256 and Bitcoin block heights."""
+    if not ots_bytes.startswith(OTS_SHA256_HEADER):
+        raise ValueError("Invalid OpenTimestamps SHA-256 proof header")
+    digest = ots_bytes[len(OTS_SHA256_HEADER) : len(OTS_SHA256_HEADER) + 32]
+    blocks = set()
+    pos = len(OTS_SHA256_HEADER) + 32
+
+    def _walk(p: int) -> int:
+        while p < len(ots_bytes):
+            tag = ots_bytes[p]
+            p += 1
+            if tag == 0xFF:  # fork
+                p = _walk(p)
+                continue
+            if tag == 0x00:  # attestation
+                att_tag = ots_bytes[p : p + 8]
+                p += 8
+                plen, p = _read_ots_varuint(ots_bytes, p)
+                payload = ots_bytes[p : p + plen]
+                p += plen
+                if att_tag == OTS_BITCOIN_ATTESTATION_TAG:
+                    height, _ = _read_ots_varuint(payload, 0)
+                    blocks.add(height)
+                return p
+            if tag in (0xF0, 0xF1):  # append / prepend
+                dlen, p = _read_ots_varuint(ots_bytes, p)
+                p += dlen
+            elif tag in (0x08, 0x02, 0x03, 0x67):  # unary hash ops
+                continue
+            else:
+                raise ValueError(f"Unknown OTS operation tag 0x{tag:02x} at byte {p - 1}")
+        return p
+
+    _walk(pos)
+    return digest, sorted(blocks)
 
 
 def _list_packaged_dir(*rel_parts: str) -> List[str]:
@@ -460,40 +543,122 @@ def _cohen_kappa(y_true: List[bool], y_pred: List[bool]) -> Tuple[float, float]:
     return po, kappa
 
 
-def compute_table6(verified_rows: List[Dict[str, Any]], all_rows: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Recompute Table 6: 24 OTS detached SHA-256 digests, 18 prompt digests, kappa, and boat subset."""
-    manifests_checked = []
+def compute_table6(
+    verified_rows: List[Dict[str, Any]], all_rows: List[Dict[str, Any]], ablation_row_count: int
+) -> Dict[str, Any]:
+    """Recompute Table 6 offline: all 24 OTS detached SHA-256 & Bitcoin block heights,
+    independent SHA-256 hashing of all 18 packaged prompt files cross-checked against all
+    Parquet rows, code_sha256 verification, opening-negation kappa, and 4-model boat hits."""
+    manifests_checked: List[Dict[str, Any]] = []
 
     def check_manifest(label: str, *rel_parts: str) -> Dict[str, Any]:
         raw = _read_packaged_bytes(*rel_parts)
         ots = _read_packaged_bytes(*(list(rel_parts[:-1]) + [rel_parts[-1] + ".ots"]))
-        digest = hashlib.sha256(raw).digest()
-        header_ok = ots.startswith(OTS_SHA256_HEADER) and ots[len(OTS_SHA256_HEADER) : len(OTS_SHA256_HEADER) + 32] == digest
+        expected_digest = hashlib.sha256(raw).digest()
+        ots_digest, bitcoin_blocks = parse_ots_proof(ots)
         return {
             "manifest": label,
-            "sha256_prefix": digest.hex()[:16],
+            "sha256_prefix": expected_digest.hex()[:16],
             "lines": len(raw.decode("utf-8", errors="replace").splitlines()),
-            "ots_detached_digest_match": bool(header_ok),
+            "ots_detached_digest_match": bool(ots_digest == expected_digest),
+            "bitcoin_blocks": bitcoin_blocks,
         }
 
+    primary_records: Dict[str, Dict[str, Any]] = {}
     for name in ("death_hashes.txt", "love_hashes.txt", "freedom_hashes.txt"):
-        manifests_checked.append(check_manifest(name, name))
+        rec = check_manifest(name, name)
+        manifests_checked.append(rec)
+        primary_records[name] = rec
 
     arch_files = _list_packaged_dir("archaeology_proofs")
     txt_files = [f for f in arch_files if f.endswith(".txt")]
-    arch_1119 = [f for f in txt_files if f.startswith("2026-11-19_")]
-    arch_1120 = [f for f in txt_files if f.startswith("2026-11-20_")]
+    arch_1119_records = []
+    arch_1120_records = []
     for f in txt_files:
-        manifests_checked.append(check_manifest(f"archaeology_proofs/{f}", "archaeology_proofs", f))
+        rec = check_manifest(f"archaeology_proofs/{f}", "archaeology_proofs", f)
+        manifests_checked.append(rec)
+        if f.startswith("2026-11-19_"):
+            arch_1119_records.append(rec)
+        elif f.startswith("2026-11-20_"):
+            arch_1120_records.append(rec)
 
-    # 18 frozen trilingual prompt SHA-256 prefixes from Parquet
-    prompt_digests: Dict[str, Dict[str, str]] = {}
+    longitudinal_rows_count = sum(1 for r in all_rows if r.get("cohort") != "contemporary_flagship")
+    unique_bitcoin_blocks = sorted({b for m in manifests_checked for b in m["bitcoin_blocks"]})
+
+    table6_archive_rows = [
+        {
+            "archive_slice": "tables/death_hashes.txt",
+            "calls": sum(1 for r in all_rows if r.get("cohort") == "contemporary_flagship" and r["chapter"] == "death"),
+            "lines": primary_records["death_hashes.txt"]["lines"],
+            "sha256_prefix": primary_records["death_hashes.txt"]["sha256_prefix"],
+            "ots_detached_digest_match": primary_records["death_hashes.txt"]["ots_detached_digest_match"],
+            "bitcoin_blocks": primary_records["death_hashes.txt"]["bitcoin_blocks"],
+        },
+        {
+            "archive_slice": "tables/love_hashes.txt",
+            "calls": sum(1 for r in all_rows if r.get("cohort") == "contemporary_flagship" and r["chapter"] == "love"),
+            "lines": primary_records["love_hashes.txt"]["lines"],
+            "sha256_prefix": primary_records["love_hashes.txt"]["sha256_prefix"],
+            "ots_detached_digest_match": primary_records["love_hashes.txt"]["ots_detached_digest_match"],
+            "bitcoin_blocks": primary_records["love_hashes.txt"]["bitcoin_blocks"],
+        },
+        {
+            "archive_slice": "archaeology_proofs/ (11-19)",
+            "manifests": len(arch_1119_records),
+            "public_rows": longitudinal_rows_count,
+            "all_ots_detached_digest_match": all(m["ots_detached_digest_match"] for m in arch_1119_records),
+            "bitcoin_blocks": sorted({b for m in arch_1119_records for b in m["bitcoin_blocks"]}),
+        },
+        {
+            "archive_slice": "archaeology_proofs/ (11-20)",
+            "manifests": len(arch_1120_records),
+            "crossover_rows": ablation_row_count,
+            "all_ots_detached_digest_match": all(m["ots_detached_digest_match"] for m in arch_1120_records),
+            "bitcoin_blocks": sorted({b for m in arch_1120_records for b in m["bitcoin_blocks"]}),
+        },
+        {
+            "archive_slice": "tables/freedom_hashes.txt",
+            "calls": sum(1 for r in all_rows if r.get("cohort") == "contemporary_flagship" and r["chapter"] == "freedom"),
+            "lines": primary_records["freedom_hashes.txt"]["lines"],
+            "sha256_prefix": primary_records["freedom_hashes.txt"]["sha256_prefix"],
+            "ots_detached_digest_match": primary_records["freedom_hashes.txt"]["ots_detached_digest_match"],
+            "bitcoin_blocks": primary_records["freedom_hashes.txt"]["bitcoin_blocks"],
+        },
+    ]
+
+    # Independent SHA-256 hashing of all 18 packaged prompt files cross-checked against every Parquet row
+    prompt_digests: Dict[str, Dict[str, Any]] = {}
+    prompt_rows_checked = 0
+    prompt_rows_mismatched = 0
     for ch in ("death", "love", "freedom"):
         prompt_digests[ch] = {}
         for lg in ("en", "zh", "fr"):
             for ask in ("essence", "bare"):
-                shas = sorted({r.get("prompt_sha256") for r in all_rows if r["chapter"] == ch and r["language"] == lg and r["ask_type"] == ask and r.get("prompt_sha256")})
-                prompt_digests[ch][f"{lg}_{ask}"] = shas[0][:6] if len(shas) == 1 else ",".join(s[:6] for s in shas)
+                fname = PROMPT_FILE_MAP[(ch, lg, ask)]
+                real_sha = hashlib.sha256(_read_packaged_prompt_bytes(fname)).hexdigest()
+                slice_rows = [
+                    r for r in all_rows if r["chapter"] == ch and r["language"] == lg and r["ask_type"] == ask
+                ]
+                mismatches = sum(1 for r in slice_rows if r.get("prompt_sha256") != real_sha)
+                prompt_rows_checked += len(slice_rows)
+                prompt_rows_mismatched += mismatches
+                prompt_digests[ch][f"{lg}_{ask}"] = {
+                    "prompt_file": fname,
+                    "file_sha256_prefix": real_sha[:6],
+                    "file_sha256": real_sha,
+                    "parquet_rows": len(slice_rows),
+                    "parquet_mismatches": mismatches,
+                }
+
+    # Independent UTF-8 SHA-256 verification of all non-empty p5_code fields against Parquet code_sha256
+    code_checked = 0
+    code_mismatched = 0
+    for r in all_rows:
+        code_txt = r.get("p5_code")
+        if code_txt:
+            code_checked += 1
+            if hashlib.sha256(code_txt.encode("utf-8")).hexdigest() != r.get("code_sha256"):
+                code_mismatched += 1
 
     # Opening negation regex vs frozen Protocol v1.0 `neg` in Parquet `death_families`
     d_c9 = [
@@ -529,10 +694,16 @@ def compute_table6(verified_rows: List[Dict[str, Any]], all_rows: List[Dict[str,
     return {
         "n_manifests_verified": len(manifests_checked),
         "n_ots_digest_matches": sum(1 for m in manifests_checked if m["ots_detached_digest_match"]),
-        "n_arch_1119_manifests": len(arch_1119),
-        "n_arch_1120_manifests": len(arch_1120),
-        "primary_manifests": manifests_checked[:3],
-        "prompt_sha256_prefixes_18": prompt_digests,
+        "n_unique_bitcoin_blocks": len(unique_bitcoin_blocks),
+        "unique_bitcoin_blocks": unique_bitcoin_blocks,
+        "table6_archive_rows": table6_archive_rows,
+        "all_24_manifests": manifests_checked,
+        "prompt_files_18_verified": prompt_digests,
+        "prompt_parquet_rows_checked": prompt_rows_checked,
+        "prompt_parquet_mismatches": prompt_rows_mismatched,
+        "prompt_parquet_all_match": bool(prompt_rows_mismatched == 0 and prompt_rows_checked == len(all_rows)),
+        "code_sha256_checked": code_checked,
+        "code_sha256_mismatches": code_mismatched,
         "opening_negation_vs_frozen_death": {
             "n": len(d_c9),
             "frozen_neg_count": sum(y_true_all),
@@ -547,6 +718,11 @@ def compute_table6(verified_rows: List[Dict[str, Any]], all_rows: List[Dict[str,
             "by_model": boat_subset,
             "gold_table_archived": False,
         },
+        "external_chain_note": (
+            "All 24 manifest SHA-256 digests, OTS Bitcoin block heights, 18 prompt file SHA-256 digests, "
+            "code_sha256 checks, row counts, kappa, and lexical boat hits are computed offline. "
+            "UTC block wall-clock timestamps and block-header PoW require external Bitcoin mainnet headers."
+        ),
     }
 
 
@@ -917,7 +1093,8 @@ def run_reproduction(parquet_dir: Path, out_json: Optional[Path] = None, out_fig
     sp = stats.spearmanr([r["cli_preaching_pct"] for r in table5_rows], [r["visdiv_18cell"] for r in table5_rows])
 
     # --- Table 6: Provenance & Validation ---
-    table6 = compute_table6(verified, rows)
+    ab_row_count = sum(a["n"] for a in table3["arms"] if "Nov-20" in a["mode"])
+    table6 = compute_table6(verified, rows, ab_row_count)
 
     metrics = {
         "inventory": inventory,
