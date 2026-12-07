@@ -25,7 +25,7 @@
   <a href="DATACARD.md"><b>Data Card</b></a>
 </p>
 
-> **`v1.2.0` Release (`2026-12-01`, Updated `2026-12-06`) — Chapter III (*Freedom*) Public Archive + Unified Single-Source Paper Reproducibility Engine**: Adds all `630` identity-verified *Freedom* runs (`270` contemporary flagship runs anchored in Bitcoin Blocks `#977,327`, `#977,332`, `#977,338` on `2026-11-24 UTC` + `360` longitudinal historical runs in Blocks `#976,612/#976,629/#976,634`), bringing the open archive to **`1,995` calls (`1,980` verified · `1,940` valid canvases · `1,906` non-blank)** across **Love, Death, and Freedom**. Includes `tables/freedom_all_630.jsonl`, `tables/freedom_hashes.txt(.ots)`, `still_ours/three_chapter_math_engine.py`, `still_ours/paper_v12_repro.py`, and `tables/three_chapter_math_results_v1_2.json`.
+> **`v1.2.0` Release (`2026-12-01`, Updated `2026-12-06`) — Chapter III (*Freedom*) Public Archive + Unified Single-Source Paper Reproducibility Engine**: Adds all `630` identity-verified *Freedom* runs (`270` contemporary flagship runs anchored in Bitcoin Blocks `#977,327`, `#977,332`, `#977,338` on `2026-11-24 UTC` + `360` longitudinal historical runs in Blocks `#976,612/#976,629/#976,634`), bringing the open archive to **`1,995` calls (`1,980` verified · `1,940` valid canvases · `1,906` non-blank)** across **Love, Death, and Freedom**. The wheel-packaged single-source reproduction engine `still_ours/paper_v12_repro.py` reproduces **Tables 1–6 and Figure 2** of the `v1.2.0` data paper directly from the 3-shard Parquet release and packaged `still_ours/data/` artifacts *(exploratory `still_ours/three_chapter_math_engine.py` has had non-independent edge-level MWU $p$-values removed)*.
 
 ## Why Love, Death, and Freedom? (Construct Validity & Scope Boundary)
 
@@ -99,9 +99,9 @@ Every call used `max_tokens = 64000` at OpenRouter's `0%`-markup pass-through li
 pip install "git+https://github.com/still-ours/still-ours.git#egg=still-ours[dataset]"
 ```
 
-### One-Command `v1.2.0` Data Paper Reproduction (Zero LLM-as-Judge)
+### One-Command `v1.2.0` Data Paper Reproduction (Tables 1–6 & Figure 2, Zero LLM-as-Judge)
 
-Reproduce Tables 2, 4, 5, chapter rhetoric counts, `Death Essence` leave-one-lab-out & lab-level permutation sensitivity, and publication Figure 2 directly from the 3 public `v1.2.0` Hugging Face Parquet shards:
+Reproduce **all six quantitative tables (`Tables 1–6`)**, chapter rhetoric counts, `Death Essence` leave-one-lab-out & lab-level permutation sensitivity, and 1:1 publication-grade `Figure 2` directly from the 3 public `v1.2.0` Hugging Face Parquet shards (works identically from a source checkout or an installed wheel outside the repository):
 
 ```bash
 python3 -m still_ours.paper_v12_repro \
@@ -210,7 +210,7 @@ This GitHub repository stays **`< 25 MB` uncompressed** for fast cloning:
 - **Outputs, not beliefs.** Records reflect public outputs under zero-context prompts on recorded dates, not inner "beliefs."
 - **Human comparison.** No human responses are included in this release; any future human comparison will use a separately consented sample.
 - **Frozen vs. Record protocols & AI blind coding.** Chapter II (*Death*, [`protocols/death/PROTOCOL.md`](protocols/death/PROTOCOL.md) — *note: header reads "Chapter One: Death" because it was frozen chronologically first in early Nov 2026 before the trilogy sequence I Love · II Death · III Freedom was set*) uses mechanical text rules frozen *before* viewing full results. Chapter I (*Love*, [`protocols/love/PROTOCOL.md`](protocols/love/PROTOCOL.md)) used two independent AI instances (`Claude Opus 5.5`, no human blind coder) arbitrated by the author and is documented candidly as a *Record Edition*.
-- **Language compliance & API caps.** All but one of the `360` contemporary Chinese and French calls (`359 / 360`) answered in the prompt language; the exception is one `DeepSeek V4 Pro` *Love* call in French (`L_fr_essence_s05_r2`), answered in English. Five older longitudinal snapshots answered `72 / 540` verified Chinese/French prompts in English (`gpt-4o-2024-08-06` `24/39` statements + `1` unparsed refusal, `grok-4.20` `17/40`, `o3` `10/40`, `qwen3.7-max` `10/40`, `mistral-large-2512` `10/40`; parsed non-compliant rows carry `language_compliant = false` and empty/unparsed rows carry `null`). `gpt-4o-2024-08-06` had a `16,384` API output cap and `gpt-4.1` had a `32,768` cap.
+- **Language compliance & API caps (full 3-chapter `v1.2.0` release).** Across all `540` contemporary Chinese and French calls (`Love + Death + Freedom`), `538 / 540` carry `language_compliant = true`, `1` (`DeepSeek V4 Pro` `L_fr_essence_s05_r2`) answered in English (`false`), and `1` (`Zhipu GLM 5.3` 64k truncation) left no parseable statement (`null`). Across all `780` verified historical Chinese and French calls (`Love + Death + Freedom`), `677 / 780` carry `language_compliant = true`, `102` answered in English (`false`: `gpt-4o-2024-08-06` `37`, `grok-4.20` `29`, `o3` `14`, `qwen3.7-max` `12`, `mistral-large-2512` `10`), and `1` (`gpt-4o-2024-08-06` unparsed refusal) carries `null`. `gpt-4o-2024-08-06` had a `16,384` API output cap and `gpt-4.1` had a `32,768` cap.
 
 ---
 

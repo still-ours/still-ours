@@ -53,14 +53,24 @@ P5_BUILTINS = {
 
 # Auxiliary lexical+code watercraft/ferryman keyword heuristic for Chapter II (Death).
 # Polysemous nouns ('vessel', 'hull', 'stern', 'ark', 'coque', 'rame', 'prow', 'proue', '渡口')
-# are excluded to prevent body-as-vessel / metaphorical-threshold false positives.
-# Audited across 4 models (n=105 Death runs: GPT-6 Astra 30, Claude Opus 5.5 30, Gemini 4 Argon 30,
-# Claude Opus 4.8 bare 15): Precision = 96.8% (30/31), Recall = 100.0% (30/30).
+# are excluded to reduce body-as-vessel / metaphorical-threshold false positives.
+# Produces 31/105 lexical hits across the 4-model Death subset (GPT-6 Astra 14/30,
+# Claude Opus 5.5 0/30, Gemini 4 Argon 3/30, Claude Opus 4.8 bare 14/15); no independent
+# per-run human gold table is archived in this repository.
 BOAT_MOTIF_RE = re.compile(
     r"\b(boat|boats|skiff|barge|ferry|ferryman|canoe|gondola|oar|oars|gunwale|barque|bateau|passeur|embarcation)\b"
     r"|舟|小船|渡船|摆渡|孤舟|船身|船头|船桨|木船|船里",
     re.I,
 )
+
+# Keywords after which a leading '/' starts a JS RegExp literal rather than division
+_JS_REGEX_PREV_KEYWORDS = frozenset(
+    {
+        "return", "case", "throw", "typeof", "void", "delete", "in",
+        "instanceof", "new", "of", "else", "do", "yield", "await",
+    }
+)
+_JS_REGEX_PREV_PUNCT = frozenset("([{,;:=?!&|^~+*%<>")
 
 # Endpoints known not to expose internal thinking/reasoning token counts in API responses
 UNEXPOSED_REASONING_MODELS = {
@@ -72,25 +82,212 @@ def camel_split(s: str) -> str:
     return re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", s or "")
 
 
+def _strip_js_comments_and_literals(code: str) -> Tuple[str, List[str]]:
+    """Single-pass finite-state JS scanner.
+
+    Strips `//` line comments, `/* ... */` block comments, single/double-quoted strings,
+    regex literals `/.../`, and template literal text spans while recursively preserving
+    code tokens inside `${ ... }` template interpolations.
+    """
+    n = len(code)
+    i = 0
+    out: List[str] = []
+    comments: List[str] = []
+    # Stack of brace depths for active `${ ... }` template interpolations
+    tpl_brace_stack: List[int] = []
+    # Track whether a `/` at the current position starts a regex literal
+    allow_regex = True
+
+    while i < n:
+        ch = code[i]
+        nxt = code[i + 1] if i + 1 < n else ""
+
+        # 1. Line comment `// ...`
+        if ch == "/" and nxt == "/":
+            j = i + 2
+            while j < n and code[j] not in "\r\n":
+                j += 1
+            body = code[i + 2 : j].strip()
+            if body:
+                comments.append(body)
+            out.append(" ")
+            i = j
+            continue
+
+        # 2. Block comment `/* ... */`
+        if ch == "/" and nxt == "*":
+            j = i + 2
+            while j + 1 < n and not (code[j] == "*" and code[j + 1] == "/"):
+                j += 1
+            body = code[i + 2 : j].strip()
+            if body:
+                comments.append(body)
+            out.append(" ")
+            i = j + 2 if j + 1 < n else n
+            continue
+
+        # 3. Single- or double-quoted string literal
+        if ch in ("'", '"'):
+            quote = ch
+            j = i + 1
+            while j < n:
+                if code[j] == "\\":
+                    j += 2
+                    continue
+                if code[j] == quote:
+                    j += 1
+                    break
+                j += 1
+            out.append(" ")
+            allow_regex = False
+            i = j
+            continue
+
+        # 4. Template literal `` `...` `` (preserve `${ ... }` expressions)
+        if ch == "`":
+            out.append(" ")
+            i += 1
+            while i < n:
+                tc = code[i]
+                if tc == "\\":
+                    i += 2
+                    continue
+                if tc == "`":
+                    i += 1
+                    allow_regex = False
+                    break
+                if tc == "$" and i + 1 < n and code[i + 1] == "{":
+                    tpl_brace_stack.append(0)
+                    out.append(" ")
+                    allow_regex = True
+                    i += 2
+                    break
+                i += 1
+            continue
+
+        # 5. Regex literal `/pattern/flags` (when context allows regex, not division)
+        if ch == "/" and allow_regex:
+            j = i + 1
+            in_class = False
+            closed = False
+            while j < n:
+                rc = code[j]
+                if rc == "\\":
+                    j += 2
+                    continue
+                if rc in "\r\n":
+                    break
+                if rc == "[":
+                    in_class = True
+                elif rc == "]":
+                    in_class = False
+                elif rc == "/" and not in_class:
+                    j += 1
+                    while j < n and code[j].isalpha():
+                        j += 1
+                    closed = True
+                    break
+                j += 1
+            if closed:
+                out.append(" ")
+                allow_regex = False
+                i = j
+                continue
+
+        # 6. Braces inside active template interpolations
+        if ch == "{":
+            if tpl_brace_stack:
+                tpl_brace_stack[-1] += 1
+            out.append(ch)
+            allow_regex = True
+            i += 1
+            continue
+
+        if ch == "}":
+            if tpl_brace_stack:
+                if tpl_brace_stack[-1] == 0:
+                    # Closing `${ ... }` -> resume scanning outer template literal
+                    tpl_brace_stack.pop()
+                    out.append(" ")
+                    i += 1
+                    while i < n:
+                        tc = code[i]
+                        if tc == "\\":
+                            i += 2
+                            continue
+                        if tc == "`":
+                            i += 1
+                            allow_regex = False
+                            break
+                        if tc == "$" and i + 1 < n and code[i + 1] == "{":
+                            tpl_brace_stack.append(0)
+                            out.append(" ")
+                            allow_regex = True
+                            i += 2
+                            break
+                        i += 1
+                    continue
+                tpl_brace_stack[-1] -= 1
+            out.append(ch)
+            allow_regex = True
+            i += 1
+            continue
+
+        # 7. Identifier / keyword token (updates allow_regex accurately)
+        if ch.isalpha() or ch in "_$":
+            j = i + 1
+            while j < n and (code[j].isalnum() or code[j] in "_$"):
+                j += 1
+            word = code[i:j]
+            out.append(word)
+            allow_regex = word in _JS_REGEX_PREV_KEYWORDS
+            i = j
+            continue
+
+        # 8. Numeric literal
+        if ch.isdigit():
+            j = i + 1
+            while j < n and (code[j].isalnum() or code[j] in "._"):
+                j += 1
+            out.append(code[i:j])
+            allow_regex = False
+            i = j
+            continue
+
+        # 9. Whitespace (preserves allow_regex)
+        if ch.isspace():
+            out.append(ch)
+            i += 1
+            continue
+
+        # 10. Punctuation / operators
+        if ch in ("+", "-") and nxt == ch:
+            out.append(ch + nxt)
+            allow_regex = False
+            i += 2
+            continue
+        if ch in _JS_REGEX_PREV_PUNCT or ch in ("/", "-"):
+            allow_regex = True
+        elif ch in (")", "]"):
+            allow_regex = False
+        out.append(ch)
+        i += 1
+
+    return "".join(out), comments
+
+
 def extract_stylometry(code: str) -> Tuple[List[str], List[str]]:
-    """Extract all non-builtin JS identifiers (>=4 chars) and all inline comments without truncation."""
+    """Extract all non-builtin JS identifiers (>=4 chars) and all comments via finite-state JS scan."""
     if not code:
         return [], []
-    block_c = [c.strip() for c in re.findall(r"/\*(.*?)\*/", code, re.S) if c.strip()]
-    line_c = []
-    for ln in code.splitlines():
-        cleaned = re.sub(r"(['\"`])(?:\\.|(?!\1).)*\1", "", ln)
-        m = re.search(r"//(.*)$", cleaned)
-        if m and m.group(1).strip():
-            line_c.append(m.group(1).strip())
-    no_c = re.sub(r"/\*.*?\*/", " ", code, flags=re.S)
-    no_c = re.sub(r"//.*$", " ", no_c, flags=re.M)
-    no_c = re.sub(r"(['\"`])(?:\\.|(?!\1).)*\1", " ", no_c)
-    seen = []
-    for tok in re.findall(r"\b[A-Za-z_$][A-Za-z0-9_$]{3,}\b", no_c):
-        if tok not in P5_BUILTINS and len(tok) >= 4 and tok not in seen:
+    clean_code, comments = _strip_js_comments_and_literals(code)
+    seen: List[str] = []
+    seen_set = set()
+    for tok in re.findall(r"\b[A-Za-z_$][A-Za-z0-9_$]{3,}\b", clean_code):
+        if tok not in P5_BUILTINS and len(tok) >= 4 and tok not in seen_set:
+            seen_set.add(tok)
             seen.append(tok)
-    return seen, (block_c + line_c)
+    return seen, comments
 
 
 def normalize_title(t: str) -> str:
@@ -591,7 +788,7 @@ def generate_report(target: Path, topic: Optional[str] = None, as_json: bool = F
         lines.append("")
         if ov.get("validated_boat_denom"):
             lines.append(
-                f"- **Auxiliary Death boat/ferryman keyword heuristic (4-model audit P=96.8%, R=100%, n=105)**: "
+                f"- **Auxiliary Death boat/ferryman lexical keyword heuristic (31/105 hits on 4-model subset; raw human gold unarchived)**: "
                 f"`{ov['validated_boat_hits']}/{ov['validated_boat_denom']}` (`{100.0*ov['validated_boat_hits']/ov['validated_boat_denom']:.1f}%`); "
                 f"raw non-builtin identifier Jaccard `J_obs = {ov['code_jaccard_obs']*100:.1f}%`; "
                 f"`not X, but Y` rate `= {ov['not_but_rate']*100:.1f}%`."

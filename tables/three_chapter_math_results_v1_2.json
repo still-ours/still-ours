@@ -362,14 +362,14 @@
       "same_model_DIFF_chapter": 0.7778,
       "DIFF_model_same_chapter": 0.7162,
       "diff_model_diff_chapter": 0.8075,
-      "maker_closer_than_subject_p": 1.0
+      "note": "Descriptive pairwise means only; non-independent edge-level MWU p-values removed."
     },
     "All21": {
       "same_model_same_chapter": 0.7291,
       "same_model_DIFF_chapter": 0.8348,
       "DIFF_model_same_chapter": 0.8361,
       "diff_model_diff_chapter": 0.8773,
-      "maker_closer_than_subject_p": 0.8249857533302931
+      "note": "Descriptive pairwise means only; non-independent edge-level MWU p-values removed."
     },
     "centroid_27_nearest_neighbor": {
       "same_model_wins": 2,
@@ -728,37 +728,37 @@
       "early_between_lab_dist": 0.6188,
       "nov26_between_lab_dist": 0.3434,
       "drop": -0.2754,
-      "mw_p_closer": 3.981369978997764e-05
+      "note": "Descriptive only (2024-25 cohort has 4 US/EU labs and 0 CN labs; non-independent edge MWU removed). Use still_ours.paper_v12_repro for canonical v1.2.0 CLEAN metrics."
     },
     "death_essence": {
       "early_between_lab_dist": 0.4999,
       "nov26_between_lab_dist": 0.6347,
       "drop": 0.1349,
-      "mw_p_closer": 0.6754216493183363
+      "note": "Descriptive only (2024-25 cohort has 4 US/EU labs and 0 CN labs; non-independent edge MWU removed). Use still_ours.paper_v12_repro for canonical v1.2.0 CLEAN metrics."
     },
     "love_bare": {
       "early_between_lab_dist": 0.5675,
       "nov26_between_lab_dist": 0.2371,
       "drop": -0.3304,
-      "mw_p_closer": 3.715264864418099e-05
+      "note": "Descriptive only (2024-25 cohort has 4 US/EU labs and 0 CN labs; non-independent edge MWU removed). Use still_ours.paper_v12_repro for canonical v1.2.0 CLEAN metrics."
     },
     "love_essence": {
       "early_between_lab_dist": 0.727,
       "nov26_between_lab_dist": 0.1687,
       "drop": -0.5583,
-      "mw_p_closer": 7.308624076011239e-09
+      "note": "Descriptive only (2024-25 cohort has 4 US/EU labs and 0 CN labs; non-independent edge MWU removed). Use still_ours.paper_v12_repro for canonical v1.2.0 CLEAN metrics."
     },
     "freedom_bare": {
       "early_between_lab_dist": 0.8677,
       "nov26_between_lab_dist": 0.3271,
       "drop": -0.5406,
-      "mw_p_closer": 2.3599775720491203e-07
+      "note": "Descriptive only (2024-25 cohort has 4 US/EU labs and 0 CN labs; non-independent edge MWU removed). Use still_ours.paper_v12_repro for canonical v1.2.0 CLEAN metrics."
     },
     "freedom_essence": {
       "early_between_lab_dist": 0.8386,
       "nov26_between_lab_dist": 0.3512,
       "drop": -0.4874,
-      "mw_p_closer": 7.5917600150203925e-06
+      "note": "Descriptive only (2024-25 cohort has 4 US/EU labs and 0 CN labs; non-independent edge MWU removed). Use still_ours.paper_v12_repro for canonical v1.2.0 CLEAN metrics."
     },
     "us_vs_china_centroid_distance": {
       "death_bare": 0.0967,

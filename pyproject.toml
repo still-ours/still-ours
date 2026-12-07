@@ -52,4 +52,13 @@ still-ours = "still_ours.cli:main"
 include = ["still_ours*"]
 
 [tool.setuptools.package-data]
-still_ours = ["vendor/*.js", "prompts/*.txt", "data/*.json"]
+still_ours = [
+  "vendor/*.js",
+  "prompts/*.txt",
+  "data/*.json",
+  "data/*.jsonl",
+  "data/*.txt",
+  "data/*.ots",
+  "data/archaeology_proofs/*.txt",
+  "data/archaeology_proofs/*.ots",
+]

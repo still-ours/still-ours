@@ -388,13 +388,12 @@ def main():
                     diff_m_same_ch.append(d)
                 else:
                     diff_m_diff_ch.append(d)
-        mw_u, mw_p = stats.mannwhitneyu(same_m_diff_ch, diff_m_same_ch, alternative="less")
         p4[grp_name] = {
             "same_model_same_chapter": round(float(np.mean(same_m_same_ch)), 4),
             "same_model_DIFF_chapter": round(float(np.mean(same_m_diff_ch)), 4),
             "DIFF_model_same_chapter": round(float(np.mean(diff_m_same_ch)), 4),
             "diff_model_diff_chapter": round(float(np.mean(diff_m_diff_ch)), 4),
-            "maker_closer_than_subject_p": float(mw_p),
+            "note": "Descriptive pairwise means only; non-independent edge-level MWU p-values removed.",
         }
     # Also per-model centroid nearest-neighbor check among Contemp 9:
     # For each (model, chapter) centroid (27 centroids), is its nearest neighbor SAME MODEL or SAME CHAPTER?
@@ -556,12 +555,11 @@ def main():
                 return ds
             d_early = between_lab_dist(early_models)
             d_late = between_lab_dist(c9)
-            _, pv = stats.mannwhitneyu(d_late, d_early, alternative="less")
             p8[f"{ch}_{ask}"] = {
                 "early_between_lab_dist": round(float(np.mean(d_early)), 4),
                 "nov26_between_lab_dist": round(float(np.mean(d_late)), 4),
                 "drop": round(float(np.mean(d_late) - np.mean(d_early)), 4),
-                "mw_p_closer": float(pv),
+                "note": "Descriptive only (2024-25 cohort has 4 US/EU labs and 0 CN labs; non-independent edge MWU removed). Use still_ours.paper_v12_repro for canonical v1.2.0 CLEAN metrics.",
             }
     # Also check US vs China centroid distance in 2026-11!
     us_vs_cn = {}

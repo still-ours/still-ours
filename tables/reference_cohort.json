@@ -104,18 +104,15 @@
       "cohen_kappa": 0.5527
     },
     "boat_crossing_lexical_code_indicator": {
-      "status": "auxiliary_keyword_heuristic (polysemous 'vessel/hull/stern/ark/coque/rame/prow/proue/渡口' removed in v1.1.3)",
-      "benchmark": "4-model manual audit across n=105 Death runs (openai/gpt-6-astra 30, anthropic/claude-opus-5.5 30, google/gemini-4-argon 30, claude-opus-4-8 bare 15; 30 unambiguous human-coded boat canvases + 1 ambiguous 'barque ou autel de pierre' on Gemini 4 Argon)",
-      "n_audited": 105,
-      "true_positives": 30,
-      "false_positives": 1,
-      "false_negatives": 0,
-      "precision": 0.9677,
-      "recall": 1.0,
+      "status": "auxiliary_keyword_heuristic (polysemous 'vessel/hull/stern/ark/coque/rame/prow/proue/渡口' removed in v1.1.3; raw per-run human gold table unarchived)",
+      "subset": "4-model Death subset across n=105 runs (openai/gpt-6-astra 30, anthropic/claude-opus-5.5 30, google/gemini-4-argon 30, claude-opus-4-8 bare 15)",
+      "n_subset": 105,
+      "lexical_hits": 31,
+      "gold_table_archived": false,
       "per_model_hits": {
         "openai/gpt-6-astra": "14/30 (14/15 bare, 0/15 essence)",
         "anthropic/claude-opus-5.5": "0/30",
-        "google/gemini-4-argon": "3/30 (2 unambiguous gondola/barge + 1 ambiguous 'barque ou autel'; down from 14/30 before removing 'vessel')",
+        "google/gemini-4-argon": "3/30",
         "claude-opus-4-8 (bare, thinking OFF)": "14/15"
       }
     },
