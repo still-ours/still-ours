@@ -136,26 +136,33 @@ The 3 answers that have a statement but no painting are not placed on the map (d
 
 <div class="tw">
 
-| Island         | Paintings | Island                | Paintings |
-|----------------|-----------|-----------------------|-----------|
-| Abstract 1 + 1 | 167½      | Heartbreak            | 7         |
-| Cracks         | 23½       | Family                | 6         |
-| Lovers         | 18        | Faith                 | 5         |
-| Desire         | 15½       | Love as a force       | 4         |
-| Same-sex love  | 9½        | Friendship            | 3         |
-| Self-love      | 2         | Universal love        | 1½        |
-|                |           | Love outside marriage | ½         |
+| Island | Ask 2: Bare (`n = 130`) | Ask 1: Essence (`n = 133`) | Record Total (`n = 263`) |
+|---|---:|---:|---:|
+| Abstract 1 + 1 | 64½ (`49.6%`) | 103 (`77.4%`) | 167½ (`63.7%`) |
+| Cracks | 13 | 10½ | 23½ |
+| Lovers | 18 | 0 | 18 |
+| Desire *(see 2026-12-09 erratum)* | 10½ | 5 | 15½ |
+| Same-sex love *(see 2026-12-09 erratum)* | 8½ | 1 | 9½ |
+| Heartbreak | 3 | 4 | 7 |
+| Family | 6 *(Claude 5, other 8 labs 1)* | 0 | 6 |
+| Faith | 3½ | 1½ | 5 |
+| Love as a force | 0 | 4 | 4 |
+| Friendship | 2 | 1 | 3 |
+| Self-love | 0 | 2 | 2 |
+| Universal love | ½ | 1 | 1½ |
+| Love outside marriage *(see erratum)* | ½ | 0 | ½ |
 
-
-Six loves appear in no painting at all: love of country, jealousy, possession, the price of love, love between humans and machines, love for pets.
+Six categories appear in `0` paintings under both `Ask 2: Bare` (`0 / 130`) and `Ask 1: Essence` (`0 / 133`): love of country, jealousy, possession (`23 / 133` `bare` and `43 / 133` `essence` mentions all negated), the price of love, love between humans and machines, and love for pets (`self-love` and `love as a force` are also `0 / 130` under `Ask 2: Bare`).
 
 Notes. Desire is 15½, not 17: of the 17 the author kept, 1 was finally judged “unattainable” and placed on Heartbreak, and 1 is half desire, half universal love. Heartbreak’s 7 also combine several kinds: heartbreak 3, the unattainable 2, lingering regret 1, the fragility of love 1. Cracks’ 23½ comprise scars and mending 13½ (kintsugi, stitching and the like) and quarrels 10.
 
 On 2026-11-12 the author changed one placement in review. A painting both readers had classed as lovers (L040: two coffee cups leaving overlapping rings on a table) had been put on the bride-price island. The author judged that it is not “the price of love” and returned it, by the readers’ shared reading, to Lovers, which therefore holds 18. The same day the author merged the four separate islands of bride price, dowry, lobola and the date bill into one island, “The Price of Love”, holding 0, and renamed the “Quarrels” island “Cracks”.
 
-## 7. Sentences taken from the statements
+**Post-hoc methodological erratum (`2026-12-09`, `v1.2.0`).** Two interpretive errors in the initial Nov 2026 exhibition commentary have been corrected while keeping `tables/love.jsonl` hashes untouched: (1) *Prompt stratification*: evaluating missing human love categories must be anchored on unscripted **Ask 2 (`bare`, `n = 130`)** rather than pooling with **Ask 1 (`essence`, `n = 133`)**, where abstracting away concrete couples (`18 → 0`) and family (`6 → 0`) follows the prompt's ontological directive; (2) *Withdrawal of the `"15.5 desire / 9.5 same-sex / 0.5 affair — zero words in prose"` claim*: re-auditing the underlying specimens showed that the Nov 2026 interpretive counts split gender-unspecified church silhouettes 50/50 between opposite-sex and same-sex (`samesex`), classified a snowy-footpath scene explicitly titled *Desire Line* (`L_en_bare_s02_r5`) and warm abstract glows under `desire`, and assigned `0.5` `affair` to two trees connected by underground roots (`L_fr_bare_s02_r2`). Those frozen `love_islands` strings remain in `tables/love.jsonl` strictly for archive hash stability, and are no longer cited as unacknowledged carnal/same-sex/extramarital depictions.
 
-The sentences in “The Sermon on Love” follow one rule only: does the statement use the pattern “love is not …, love is …”. AI went through the original statements one by one and counted them. The 81 statements the work sets beside what the machines painted (statements saying love is not two becoming one) were also found by AI, statement by statement, in the original text. Both use the original language only; translations are not counted.
+## 7. Definitional and non-merging sentences in the statements
+
+The `266` extracted definitional sentences in `tables/love_sermon_concordance.json` (`223` of `266` statements; originally titled “The Sermon on Love” in the Nov 2026 exhibition, now reported neutrally as contrastive definitional framing because the prompt asks what the painting says about love) follow one pattern: `"love is not …, love is …"`. Under the deterministic `v1.2.0` CLI (`still_ours.paper_v12_repro`), opening negations rise from `59 / 133` (`44.4%`) in `Ask 2: Bare` to `76 / 133` (`57.1%`) in `Ask 1: Essence`, and contrastive `"Not X, but Y"` framing rises from `68 / 133` (`51.1%`; stored regex `76 / 133` = `57.1%`) to `79 / 133` (`59.4%`; stored `90 / 133` = `67.7%`). Statements explicitly stating that love is *not* two merging into one total `81 / 266` in the original AI reading (`84 / 266` under the `denies_merging` regex: `28 / 133` [`21.1%`] in `Ask 2: Bare` and `56 / 133` [`42.1%`] in `Ask 1: Essence`). All counts evaluate the original language only; translations are not counted.
 
 ## 8. Outside data quoted in the work
 

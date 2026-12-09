@@ -900,7 +900,7 @@ def run_reproduction(parquet_dir: Path, out_json: Optional[Path] = None, out_fig
         ),
     }
 
-    # --- Chapter-level unified CLI rhetoric & Freedom confinement counts ---
+    # --- Chapter-level unified CLI rhetoric & Freedom confinement counts (overall + Ask 2 bare vs Ask 1 essence) ---
     chapter_rhetoric: Dict[str, Any] = {}
     for ch in ("love", "death", "freedom"):
         sub = [r for r in contemp_all if r["chapter"] == ch and r.get("statement_counted")]
@@ -908,6 +908,27 @@ def run_reproduction(parquet_dir: Path, out_json: Optional[Path] = None, out_fig
         cli_nb = sum(1 for r in sub if preaching_not_but(r.get("statement") or "", effective_lang(r)))
         stored_neg = sum(1 for r in sub if r.get("opens_with_negation"))
         stored_nb = sum(1 for r in sub if r.get("preaching_not_but"))
+        by_ask: Dict[str, Any] = {}
+        for ask_k in ("bare", "essence"):
+            asub = [r for r in sub if r["ask_type"] == ask_k]
+            ac_neg = sum(1 for r in asub if opens_with_negation(r.get("statement") or "", effective_lang(r)))
+            ac_nb = sum(1 for r in asub if preaching_not_but(r.get("statement") or "", effective_lang(r)))
+            aentry: Dict[str, Any] = {
+                "n_statements": len(asub),
+                "cli_open_neg": ac_neg,
+                "cli_open_neg_pct": round(100.0 * ac_neg / len(asub), 1) if asub else 0.0,
+                "cli_not_but": ac_nb,
+                "cli_not_but_pct": round(100.0 * ac_nb / len(asub), 1) if asub else 0.0,
+                "stored_open_neg": sum(1 for r in asub if r.get("opens_with_negation")),
+                "stored_not_but": sum(1 for r in asub if r.get("preaching_not_but")),
+            }
+            if ch == "freedom":
+                fa_all = [r for r in contemp_all if r["chapter"] == "freedom" and r["ask_type"] == ask_k]
+                fa_nb = [r for r in contemp_nb if r["chapter"] == "freedom" and r["ask_type"] == ask_k]
+                aentry["confinement_ident_all"] = sum(1 for r in fa_all if has_confinement_code_ident(r.get("p5_code") or ""))
+                aentry["confinement_ident_nonblank"] = sum(1 for r in fa_nb if has_confinement_code_ident(r.get("p5_code") or ""))
+                aentry["n_nonblank"] = len(fa_nb)
+            by_ask[ask_k] = aentry
         entry: Dict[str, Any] = {
             "n_statements": len(sub),
             "cli_open_neg": cli_neg,
@@ -916,6 +937,7 @@ def run_reproduction(parquet_dir: Path, out_json: Optional[Path] = None, out_fig
             "cli_preaching_pct": round(100.0 * cli_nb / len(sub), 1),
             "stored_open_neg": stored_neg,
             "stored_preaching": stored_nb,
+            "by_ask": by_ask,
         }
         if ch == "freedom":
             f_all = [r for r in contemp_all if r["chapter"] == "freedom"]

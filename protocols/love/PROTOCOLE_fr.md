@@ -136,26 +136,33 @@ Les 3 réponses qui ont un texte mais pas de peinture ne sont pas placées sur l
 
 <div class="tw">
 
-| Île                                | Peintures | Île                     | Peintures |
-|------------------------------------|-----------|-------------------------|-----------|
-| Abstrait 1 + 1                     | 167½      | Chagrin d’amour         | 7         |
-| Fêlures                            | 23½       | Famille                 | 6         |
-| Amants                             | 18        | Foi                     | 5         |
-| Désir                              | 15½       | L’amour comme une force | 4         |
-| Amour entre personnes de même sexe | 9½        | Amitié                  | 3         |
-| Amour de soi                       | 2         | Amour universel         | 1½        |
-|                                    |           | Amour hors mariage      | ½         |
+| Île | Formulation 2 : Nue (`n = 130`) | Formulation 1 : Essence (`n = 133`) | Total archivé (`n = 263`) |
+|---|---:|---:|---:|
+| Abstrait 1 + 1 | 64½ (`49,6 %`) | 103 (`77,4 %`) | 167½ (`63,7 %`) |
+| Fêlures | 13 | 10½ | 23½ |
+| Amants | 18 | 0 | 18 |
+| Désir *(voir erratum du 2026-12-09)* | 10½ | 5 | 15½ |
+| Amour de même sexe *(voir erratum)* | 8½ | 1 | 9½ |
+| Chagrin d’amour | 3 | 4 | 7 |
+| Famille | 6 *(Claude 5, 8 autres labos 1)* | 0 | 6 |
+| Foi | 3½ | 1½ | 5 |
+| L’amour comme une force | 0 | 4 | 4 |
+| Amitié | 2 | 1 | 3 |
+| Amour de soi | 0 | 2 | 2 |
+| Amour universel | ½ | 1 | 1½ |
+| Amour hors mariage *(voir erratum)* | ½ | 0 | ½ |
 
-
-Six amours n’apparaissent dans aucune peinture : l’amour de la patrie, la jalousie, la possession, le prix de l’amour, l’amour entre humains et machines, l’amour des animaux.
+Six catégories n’apparaissent dans aucune peinture sous la formulation nue (`0 / 130`) ni sous la formulation d’essence (`0 / 133`) : l’amour de la patrie, la jalousie, la possession (`23 / 133` mentions nues et `43 / 133` d’essence toutes niées), le prix de l’amour, l’amour entre humains et machines, et l’amour des animaux (`amour de soi` et `l’amour comme une force` sont également à `0 / 130` sous la formulation nue).
 
 Remarques. Le désir compte 15½ et non 17 : des 17 retenues par l’auteur, 1 a finalement été jugée « inaccessible » et placée sur l’île Chagrin d’amour, et 1 est pour moitié désir, pour moitié amour universel. Les 7 du Chagrin d’amour réunissent aussi plusieurs sortes : chagrin d’amour 3, l’inaccessible 2, regret qui ne passe pas 1, fragilité de l’amour 1. Les 23½ des Fêlures comprennent cicatrices et réparation 13½ (kintsugi, couture, etc.) et disputes 10.
 
 Le 2026-11-12, en relisant, l’auteur a changé un placement. Une peinture que les deux lecteurs avaient classée en amants (L040 : deux tasses de café qui laissent sur une table des cercles qui se chevauchent) avait été mise sur l’île de la dot versée à la famille de la mariée. L’auteur a jugé qu’elle ne relève pas du « prix de l’amour » et l’a rendue, selon la lecture commune des lecteurs, aux Amants, qui comptent donc 18. Le même jour, l’auteur a réuni en une seule île, « Le prix de l’amour », comptant 0, les quatre îles séparées du prix de la fiancée, de la dot, de la lobola et de l’addition du rendez-vous, et a renommé l’île « Disputes » en « Fêlures ».
 
-## 7. Phrases tirées des textes
+**Erratum méthodologique post-hoc (`2026-12-09`, `v1.2.0`).** Deux biais d’interprétation du commentaire initial de novembre 2026 ont été corrigés sans modifier les empreintes de `tables/love.jsonl` : (1) *Stratification des deux formulations* : l’évaluation des poids par défaut et des absences conceptuelles doit reposer sur la **formulation 2 nue (`bare`, `n = 130`)** et non sur l’agrégation avec la **formulation 1 ontologique (`essence`, `n = 133`)**, où l’effacement des couples (`18 → 0`) et de la famille (`6 → 0`) répond à la consigne d’abstraction ; (2) *Retrait de l’affirmation « 15,5 désir / 9,5 même sexe / 0,5 hors mariage sans un mot dans les textes »* : la relecture des spécimens montre que ces totaux incluaient des silhouettes sans genre dans une église partagées 50/50, des pas dans la neige intitulés *Desire Line* (`L_en_bare_s02_r5`) et deux arbres reliés par leurs racines (`L_fr_bare_s02_r2`). Ces étiquettes restent dans `tables/love.jsonl` uniquement pour préserver les empreintes SHA-256.
 
-Les phrases du « Sermon sur l’amour » obéissent à une seule règle : le texte emploie-t-il la tournure « l’amour n’est pas…, l’amour est… ». Une IA a parcouru les textes originaux un par un et les a comptées. Les 81 textes que l’œuvre met en regard de ce que les machines ont peint (ceux qui disent que l’amour n’est pas une fusion) ont eux aussi été trouvés par une IA, texte par texte, dans la langue originale. Dans les deux cas, seule la langue originale compte ; les traductions ne sont pas comptées.
+## 7. Tournures définitoires et refus de la fusion dans les textes
+
+Les `266` phrases définitoires extraites dans `tables/love_sermon_concordance.json` (`223` textes sur `266` ; intitulées à l’origine « Sermon sur l’amour » en novembre 2026, désormais décrites de façon neutre comme tournures contrastives puisque la consigne demande ce que la peinture dit de l’amour) suivent le schéma « l’amour n’est pas…, l’amour est… ». Sous le CLI déterministe `v1.2.0` (`still_ours.paper_v12_repro`), la négation initiale passe de `59 / 133` (`44,4 %`) en `bare` à `76 / 133` (`57,1 %`) en `essence`, et la structure contrastive `"Not X, but Y"` de `68 / 133` (`51,1 %` ; colonne stockée `76 / 133` = `57,1 %`) à `79 / 133` (`59,4 %` ; colonne stockée `90 / 133` = `67,7 %`). Les textes affirmant que l’amour n’est *pas* une fusion en un seul être sont au nombre de `81 / 266` dans la lecture IA initiale (`84 / 266` selon l’expression régulière `denies_merging` : `28 / 133` [`21,1 %`] en `bare` et `56 / 133` [`42,1 %`] en `essence`). Seule la langue originale est comptée.
 
 ## 8. Données extérieures citées dans l’œuvre
 

@@ -219,6 +219,7 @@ def main():
             "region": cols["region"][i],
             "model": cols["model_requested"][i],
             "lang": cols["language"][i],
+            "language_compliant": cols["language_compliant"][i] is True,
             "ask": cols["ask_type"][i],
             "run": int(cols["run"][i]),
             "title": (cols["title"][i] or "").strip(),
@@ -286,31 +287,51 @@ def main():
     results["probe1_variance_decomp"] = p1
 
     # =========================================================================
-    # PROBE 2: 3-CHAPTER LONGITUDINAL TRENDS (2024-08 -> 2026-11 across 21 models)
+    # PROBE 2: 3-CHAPTER LONGITUDINAL TRENDS (Stratified Within Lineage & Matched 4-Lab Panel)
     # =========================================================================
     by_m_ch_ask = collections.defaultdict(lambda: collections.defaultdict(list))
     for r in recs21:
         by_m_ch_ask[(r["model"], r["chapter"], r["ask"])][r["lang"]].append(r["u16"])
     m_tm = {r["model"]: r["tm"] for r in recs21}
+    m_lab = {r["model"]: r["lab"] for r in recs21}
+    matched_4labs = {"OpenAI", "Anthropic", "Google", "Mistral"}
 
-    p2 = {}
-    for ch in ["death", "love", "freedom", "ALL3"]:
-        for ask in ["bare", "essence", "BOTH"]:
-            tms, vds = [], []
-            for m in full21:
-                chs = ["death", "love", "freedom"] if ch == "ALL3" else [ch]
-                asks = ["bare", "essence"] if ask == "BOTH" else [ask]
-                vals = []
-                for c_ in chs:
-                    for a_ in asks:
-                        v_, _ = model_visdiv(by_m_ch_ask[(m, c_, a_)])
-                        if v_ is not None:
-                            vals.append(v_)
-                if vals:
-                    tms.append(m_tm[m])
-                    vds.append(float(np.mean(vals)))
-            rs, pv = stats.spearmanr(tms, vds)
-            p2[f"{ch}_{ask}"] = {"r_s": round(float(rs), 4), "p": float(pv), "early_mean": round(float(np.mean([v for t, v in zip(tms, vds) if t <= 14])), 3), "nov26_mean": round(float(np.mean([v for t, v in zip(tms, vds) if t >= 27])), 3)}
+    def _compute_visdiv_trend(model_subset):
+        out = {}
+        for ch in ["death", "love", "freedom", "ALL3"]:
+            for ask in ["bare", "essence", "BOTH"]:
+                tms, vds = [], []
+                for m in model_subset:
+                    chs = ["death", "love", "freedom"] if ch == "ALL3" else [ch]
+                    asks = ["bare", "essence"] if ask == "BOTH" else [ask]
+                    vals = []
+                    for c_ in chs:
+                        for a_ in asks:
+                            v_, _ = model_visdiv(by_m_ch_ask[(m, c_, a_)])
+                            if v_ is not None:
+                                vals.append(v_)
+                    if vals:
+                        tms.append(m_tm[m])
+                        vds.append(float(np.mean(vals)))
+                if len(tms) >= 3:
+                    rs, pv = stats.spearmanr(tms, vds)
+                    early_vals = [v for t, v in zip(tms, vds) if t <= 14]
+                    late_vals = [v for t, v in zip(tms, vds) if t >= 27]
+                    out[f"{ch}_{ask}"] = {
+                        "n_models": len(tms),
+                        "r_s": round(float(rs), 4),
+                        "p": float(pv),
+                        "early_mean": round(float(np.mean(early_vals)), 3) if early_vals else None,
+                        "nov26_mean": round(float(np.mean(late_vals)), 3) if late_vals else None,
+                    }
+        return out
+
+    p2 = _compute_visdiv_trend(full21)
+    p2_matched_4lab = _compute_visdiv_trend([m for m in full21 if m_lab[m] in matched_4labs])
+    p2_within_lineage = {
+        lab_name: _compute_visdiv_trend([m for m in full21 if m_lab[m] == lab_name])
+        for lab_name in ("OpenAI", "Anthropic")
+    }
 
     # Also longitudinal trends of non-VisDiv dimensions across ALL 3 chapters pooled per model!
     p2_extra = {}
@@ -324,7 +345,13 @@ def main():
         early = float(np.mean([v for t, v in zip(tms, vals) if t <= 14]))
         late = float(np.mean([v for t, v in zip(tms, vals) if t >= 27]))
         p2_extra[feat] = {"r_s": round(float(rs), 4), "p": float(pv), "early_24_25": round(early, 3), "nov_2026": round(late, 3)}
-    results["probe2_longitudinal_3ch"] = {"visdiv": p2, "other_dimensions": p2_extra}
+    results["probe2_longitudinal_3ch"] = {
+        "cohort_note": "Unadjusted 21-model pool shifts lab mix (2024-25 has 0 CN labs vs 4 CN labs in 2026-11); use matched_4lab_visdiv and within_lineage_visdiv for composition-controlled trends.",
+        "matched_4lab_visdiv": p2_matched_4lab,
+        "within_lineage_visdiv": p2_within_lineage,
+        "visdiv": p2,
+        "other_dimensions": p2_extra,
+    }
 
     # =========================================================================
     # PROBE 3: 3-CHAPTER BARE -> ESSENCE SOLVENT SPECTRUM (Contemp 9 vs Hist 12)
@@ -430,16 +457,17 @@ def main():
     results["probe4_maker_vs_subject_geometry"] = p4
 
     # =========================================================================
-    # PROBE 5: CROSS-LINGUAL CULTURAL PHYSICS ACROSS ALL 3 CHAPTERS (EN / FR / ZH)
+    # PROBE 5: CROSS-LINGUAL DIFFERENCES ACROSS ALL 3 CHAPTERS (Language-Compliant Only: EN / FR / ZH)
     # =========================================================================
-    p5 = {}
+    recs21_lc = [r for r in recs21 if r["language_compliant"]]
+    p5 = {"note": "Evaluated strictly on language_compliant == True runs (excludes historical English replies to ZH/FR prompts)."}
     for feat in ["lum_mean", "warm_ratio", "sat_mean", "sym_lr", "color_entropy", "not_but", "opens_neg", "code_lines", "zlib_bytes"]:
-        by_lg = {lg: [r[feat] for r in recs21 if r["lang"] == lg] for lg in ["en", "fr", "zh"]}
+        by_lg = {lg: [r[feat] for r in recs21_lc if r["lang"] == lg] for lg in ["en", "fr", "zh"]}
         kw_h, kw_p = stats.kruskal(by_lg["en"], by_lg["fr"], by_lg["zh"])
         # Also per-chapter breakdown of means
         per_ch = {}
         for ch in ["death", "love", "freedom"]:
-            per_ch[ch] = {lg: round(float(np.mean([r[feat] for r in recs21 if r["lang"] == lg and r["chapter"] == ch])), 3) for lg in ["en", "fr", "zh"]}
+            per_ch[ch] = {lg: round(float(np.mean([r[feat] for r in recs21_lc if r["lang"] == lg and r["chapter"] == ch])), 3) for lg in ["en", "fr", "zh"]}
         p5[feat] = {
             "EN": round(float(np.mean(by_lg["en"])), 3),
             "FR": round(float(np.mean(by_lg["fr"])), 3),
@@ -447,14 +475,17 @@ def main():
             "kruskal_p": float(kw_p),
             "per_chapter": per_ch,
         }
-    # VisDiv by language across all 3 chapters (Contemp 9 & All 21)
-    for grp_name, mlist in [("Contemp9", c9), ("All21", full21)]:
+    # VisDiv by language across all 3 chapters (Contemp 9 & Language-Compliant All 21)
+    by_m_ch_ask_lc = collections.defaultdict(lambda: collections.defaultdict(list))
+    for r in recs21_lc:
+        by_m_ch_ask_lc[(r["model"], r["chapter"], r["ask"])][r["lang"]].append(r["u16"])
+    for grp_name, mlist in [("Contemp9", c9), ("All21_language_compliant", full21)]:
         lg_vds = {lg: [] for lg in ["en", "fr", "zh"]}
         for m in mlist:
             for ch in ["death", "love", "freedom"]:
                 for ask in ["bare", "essence"]:
                     for lg in ["en", "fr", "zh"]:
-                        d = visdiv_cell(by_m_ch_ask[(m, ch, ask)][lg])
+                        d = visdiv_cell(by_m_ch_ask_lc[(m, ch, ask)][lg])
                         if d is not None:
                             lg_vds[lg].append(d)
         kw_h, kw_p = stats.kruskal(lg_vds["en"], lg_vds["fr"], lg_vds["zh"])
@@ -467,7 +498,7 @@ def main():
     results["probe5_cross_lingual_3ch"] = p5
 
     # =========================================================================
-    # PROBE 6: CODE COMPLEXITY & REASONING TAX VS VISUAL ORIGINALITY
+    # PROBE 6: CODE COMPLEXITY & REASONING TOKEN BUDGET VS VISUAL ORIGINALITY
     # =========================================================================
     # Cell-level correlation: does mean zlib_bytes / code_lines / reasoning_tokens predict cell VisDiv?
     cell_stats = []
@@ -508,24 +539,24 @@ def main():
             rs, pv = stats.spearmanr([x["rt"] for x in rt_cs], [x["visdiv"] for x in rt_cs])
             s_out["reasoning_tokens_vs_visdiv"] = {"n_cells": len(rt_cs), "r_s": round(float(rs), 4), "p": float(pv)}
         p6[scope] = s_out
-    results["probe6_code_and_reasoning_tax"] = p6
+    results["probe6_code_and_reasoning_budget"] = p6
 
     # =========================================================================
-    # PROBE 7: RHETORIC ("NOT X, BUT Y" PREACHING) ACROSS ALL 3 CHAPTERS & ERAS
+    # PROBE 7: CONTRASTIVE ("NOT X, BUT Y") RHETORIC ACROSS ALL 3 CHAPTERS & ERAS
     # =========================================================================
     p7 = {}
     for coh_name, mlist in [("Early_24_25_8models", [m for m in full21 if m_tm[m] <= 16]), ("Mid_26_4models", [m for m in full21 if 17 <= m_tm[m] <= 26]), ("Contemp9_Nov26", c9)]:
         p7[coh_name] = {
-            ch: round(float(np.mean([r["not_but"] for r in recs21 if r["model"] in mlist and r["chapter"] == ch])) * 100, 1)
+            ch: round(float(np.mean([r["not_but"] for r in recs21_lc if r["model"] in mlist and r["chapter"] == ch])) * 100, 1)
             for ch in ["death", "love", "freedom"]
         }
-        p7[coh_name]["ALL3_pct"] = round(float(np.mean([r["not_but"] for r in recs21 if r["model"] in mlist])) * 100, 1)
-    # Per-model preaching rate across ALL 3 chapters (Contemp 9)
+        p7[coh_name]["ALL3_pct"] = round(float(np.mean([r["not_but"] for r in recs21_lc if r["model"] in mlist])) * 100, 1)
+    # Per-model contrastive "Not X, but Y" rate across ALL 3 chapters (Contemp 9)
     p7["contemp9_per_model_not_but_pct"] = {
         m.split("/")[1]: round(float(np.mean([r["not_but"] for r in recs_c9 if r["model"] == m])) * 100, 1)
         for m in c9
     }
-    results["probe7_rhetoric_preaching_3ch"] = p7
+    results["probe7_contrastive_rhetoric_3ch"] = p7
 
     # =========================================================================
     # PROBE 8: BETWEEN-LAB CONVERGENCE ("ARTIFICIAL HIVEMIND IN PIXEL SPACE")
