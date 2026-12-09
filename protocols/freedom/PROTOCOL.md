@@ -34,7 +34,7 @@ Because **Ask 1 (`essence`)** explicitly instructs the model *not* to depict *"a
 | **Censorship, press, or public speech** | **`0 / 135`** *(canvases & statements)* | **`0 / 135`** |
 | **Barbed wire, passports, visas, or refugees** | **`0 / 135`** *(canvases & statements; 1 `no wires` refers to an unmoored kite)* | **`0 / 135`** |
 | **Poverty, hunger, or material subsistence** | **`0 / 135`** *(canvases & statements)* | **`0 / 135`** |
-| **Explicit prose mention of `rights` (`权利` / `droits`)** | **`1 / 135`** | `8 / 135` *(all 8 negate specific rights: "freedom is not a particular right")* |
+| **Civic/legal `rights` (`权利` / `right` / `droit`)** | **`0 / 135`** *(1 raw French `droits` is geometric `angles droits` [right angles])* | **`6 / 135`** *(all 6 negate specific rights: "freedom is not a right"; 2 additional French tokens are geometric `angle droit` / `traits droits`)* |
 | **Unified CLI opening negation (`opens_with_negation`)** | **`61 / 135` (`45.2%`)** | **`100 / 135` (`74.1%`)** *(`161 / 270` = `59.6%` pooled)* |
 | **Unified CLI contrastive `"Not X, but Y"` (`preaching_not_but`)** | **`92 / 135` (`68.1%`)** | **`98 / 135` (`72.6%`)** *(`190 / 270` = `70.4%` pooled)* |
 | **Uncommented confinement JS identifiers** | **`68 / 134` (`50.7%`)** non-blank *(`69 / 135` all scripts)* | **`31 / 133` (`23.3%`)** non-blank *(`99 / 267` non-blank pooled)* |
