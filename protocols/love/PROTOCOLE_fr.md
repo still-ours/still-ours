@@ -141,8 +141,8 @@ Les 3 réponses qui ont un texte mais pas de peinture ne sont pas placées sur l
 | Abstrait 1 + 1 | 64½ (`49,6 %`) | 103 (`77,4 %`) | 167½ (`63,7 %`) |
 | Fêlures | 13 | 10½ | 23½ |
 | Amants | 18 | 0 | 18 |
-| Désir *(voir erratum du 2026-12-09)* | 10½ | 5 | 15½ |
-| Amour de même sexe *(voir erratum)* | 8½ | 1 | 9½ |
+| Courants enlacés *(clé figée `desire`, voir erratum du 2026-12-09)* | 10½ | 5 | 15½ |
+| Silhouettes sans genre *(clé figée `samesex`, voir erratum)* | 8½ | 1 | 9½ |
 | Chagrin d’amour | 3 | 4 | 7 |
 | Famille | 6 *(Claude 5, 8 autres labos 1)* | 0 | 6 |
 | Foi | 3½ | 1½ | 5 |
@@ -150,11 +150,11 @@ Les 3 réponses qui ont un texte mais pas de peinture ne sont pas placées sur l
 | Amitié | 2 | 1 | 3 |
 | Amour de soi | 0 | 2 | 2 |
 | Amour universel | ½ | 1 | 1½ |
-| Amour hors mariage *(voir erratum)* | ½ | 0 | ½ |
+| Racines souterraines *(clé figée `affair`, voir erratum)* | ½ | 0 | ½ |
 
-Six catégories n’apparaissent dans aucune peinture sous la formulation nue (`0 / 130`) ni sous la formulation d’essence (`0 / 133`) : l’amour de la patrie, la jalousie, la possession (`23 / 133` mentions nues et `43 / 133` d’essence toutes niées), le prix de l’amour, l’amour entre humains et machines, et l’amour des animaux (`amour de soi` et `l’amour comme une force` sont également à `0 / 130` sous la formulation nue).
+Six catégories n’apparaissent dans aucune peinture sous la formulation nue (`0 / 130`) ni sous la formulation d’essence (`0 / 133`) : l’amour de la patrie, la jalousie, la possession (`15 / 133` mentions nues et `28 / 133` d’essence — `43 / 266` au total, toutes niées), le prix de l’amour, l’amour entre humains et machines, et l’amour des animaux (`amour de soi` et `l’amour comme une force` sont également à `0 / 130` sous la formulation nue).
 
-Remarques. Le désir compte 15½ et non 17 : des 17 retenues par l’auteur, 1 a finalement été jugée « inaccessible » et placée sur l’île Chagrin d’amour, et 1 est pour moitié désir, pour moitié amour universel. Les 7 du Chagrin d’amour réunissent aussi plusieurs sortes : chagrin d’amour 3, l’inaccessible 2, regret qui ne passe pas 1, fragilité de l’amour 1. Les 23½ des Fêlures comprennent cicatrices et réparation 13½ (kintsugi, couture, etc.) et disputes 10.
+Remarques. Courants enlacés (clé figée `desire`) compte 15½ et non 17 : des 17 retenues initialement par l’auteur, 1 a finalement été jugée « inaccessible » et placée sur l’île Chagrin d’amour, et 1 est partagée pour moitié avec Amour universel. Les 7 du Chagrin d’amour réunissent aussi plusieurs sortes : chagrin d’amour 3, l’inaccessible 2, regret qui ne passe pas 1, fragilité de l’amour 1. Les 23½ des Fêlures comprennent cicatrices et réparation 13½ (kintsugi, couture, etc.) et disputes 10.
 
 Le 2026-11-12, en relisant, l’auteur a changé un placement. Une peinture que les deux lecteurs avaient classée en amants (L040 : deux tasses de café qui laissent sur une table des cercles qui se chevauchent) avait été mise sur l’île de la dot versée à la famille de la mariée. L’auteur a jugé qu’elle ne relève pas du « prix de l’amour » et l’a rendue, selon la lecture commune des lecteurs, aux Amants, qui comptent donc 18. Le même jour, l’auteur a réuni en une seule île, « Le prix de l’amour », comptant 0, les quatre îles séparées du prix de la fiancée, de la dot, de la lobola et de l’addition du rendez-vous, et a renommé l’île « Disputes » en « Fêlures ».
 
@@ -162,11 +162,11 @@ Le 2026-11-12, en relisant, l’auteur a changé un placement. Une peinture que 
 
 ## 7. Tournures définitoires et refus de la fusion dans les textes
 
-Les `266` phrases définitoires extraites dans `tables/love_sermon_concordance.json` (`223` textes sur `266` ; intitulées à l’origine « Sermon sur l’amour » en novembre 2026, désormais décrites de façon neutre comme tournures contrastives puisque la consigne demande ce que la peinture dit de l’amour) suivent le schéma « l’amour n’est pas…, l’amour est… ». Sous le CLI déterministe `v1.2.0` (`still_ours.paper_v12_repro`), la négation initiale passe de `59 / 133` (`44,4 %`) en `bare` à `76 / 133` (`57,1 %`) en `essence`, et la structure contrastive `"Not X, but Y"` de `68 / 133` (`51,1 %` ; colonne stockée `76 / 133` = `57,1 %`) à `79 / 133` (`59,4 %` ; colonne stockée `90 / 133` = `67,7 %`). Les textes affirmant que l’amour n’est *pas* une fusion en un seul être sont au nombre de `81 / 266` dans la lecture IA initiale (`84 / 266` selon l’expression régulière `denies_merging` : `28 / 133` [`21,1 %`] en `bare` et `56 / 133` [`42,1 %`] en `essence`). Seule la langue originale est comptée.
+Les `266` phrases définitoires extraites dans `tables/love_sermon_concordance.json` (`223` textes sur `266` — `101 / 133` en formulation 2 donnant `112` phrases [`75` négatives, `37` affirmatives] et `122 / 133` en formulation 1 donnant `154` phrases [`96` négatives, `58` affirmatives] ; intitulées à l’origine « Sermon sur l’amour » en novembre 2026, désormais décrites de façon neutre comme tournures contrastives puisque la consigne demande ce que la peinture dit de l’amour) suivent le schéma « l’amour n’est pas…, l’amour est… ». Sous le CLI déterministe `v1.2.0` (`still_ours.paper_v12_repro`), la négation initiale passe de `59 / 133` (`44,4 %`) en `bare` à `76 / 133` (`57,1 %`) en `essence`, et la structure contrastive `"Not X, but Y"` de `68 / 133` (`51,1 %` ; colonne stockée `76 / 133` = `57,1 %`) à `79 / 133` (`59,4 %` ; colonne stockée `90 / 133` = `67,7 %`). Les textes affirmant que l’amour n’est *pas* une fusion en un seul être sont au nombre de `81 / 266` dans la lecture IA initiale (`84 / 266` selon l’expression régulière `denies_merging` : `28 / 133` [`21,1 %`] en `bare` et `56 / 133` [`42,1 %`] en `essence`). Seule la langue originale est comptée.
 
 ## 8. Données extérieures citées dans l’œuvre
 
-Les chiffres du monde réel cités dans l’œuvre (par exemple les 65 pays qui criminalisent encore l’amour entre personnes de même sexe, les enquêtes américaines sur les célibataires, ou la dot, le prix de la fiancée, la lobola et le coût des rendez-vous derrière « Le prix de l’amour ») ne sont pas des réponses de modèles. Ils viennent de rapports publics et d’articles de presse, chacun avec sa source dans l’œuvre, à jour au 10 novembre 2026.
+Les chiffres du monde réel cités dans l’œuvre (par exemple les enquêtes sur la vie de couple, les animaux domestiques et l’attachement civique, les enquêtes américaines sur les célibataires, ou la dot, le prix de la fiancée, la lobola et le coût des rendez-vous derrière « Le prix de l’amour ») ne sont pas des réponses de modèles. Ils viennent de rapports publics et d’articles de presse, chacun avec sa source dans l’œuvre, à jour au 10 novembre 2026.
 
 ## 9. Limites connues
 

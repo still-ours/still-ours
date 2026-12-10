@@ -23,6 +23,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from PIL import Image
 from scipy import stats
+from still_ours.report import detect_lang, opens_with_negation, preaching_not_but
 
 DEFAULT_PARQUET_GLOB = os.environ.get("STILL_OURS_PARQUET_GLOB", "data/train-*.parquet")
 DEFAULT_OUT_JSON = "tables/three_chapter_math_results_v1_2.json"
@@ -223,8 +224,8 @@ def main():
             "ask": cols["ask_type"][i],
             "run": int(cols["run"][i]),
             "title": (cols["title"][i] or "").strip(),
-            "opens_neg": int(bool(cols["opens_with_negation"][i])),
-            "not_but": int(bool(cols["preaching_not_but"][i])),
+            "opens_neg": int(opens_with_negation(cols["statement"][i] or "", "en" if cols["language_compliant"][i] is False else detect_lang(cols["statement"][i] or "", cols["language"][i]))),
+            "not_but": int(preaching_not_but(cols["statement"][i] or "", "en" if cols["language_compliant"][i] is False else detect_lang(cols["statement"][i] or "", cols["language"][i]))),
             "stmt_chars": int(cols["statement_chars"][i] or 0),
             "reasoning_tokens": float(cols["reasoning_tokens"][i]) if cols["reasoning_tokens"][i] is not None else None,
             "code_lines": clines,

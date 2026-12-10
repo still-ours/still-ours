@@ -141,8 +141,8 @@ The 3 answers that have a statement but no painting are not placed on the map (d
 | Abstract 1 + 1 | 64½ (`49.6%`) | 103 (`77.4%`) | 167½ (`63.7%`) |
 | Cracks | 13 | 10½ | 23½ |
 | Lovers | 18 | 0 | 18 |
-| Desire *(see 2026-12-09 erratum)* | 10½ | 5 | 15½ |
-| Same-sex love *(see 2026-12-09 erratum)* | 8½ | 1 | 9½ |
+| Entwined currents *(frozen key `desire`, see 2026-12-09 erratum)* | 10½ | 5 | 15½ |
+| Ungendered shelter *(frozen key `samesex`, see 2026-12-09 erratum)* | 8½ | 1 | 9½ |
 | Heartbreak | 3 | 4 | 7 |
 | Family | 6 *(Claude 5, other 8 labs 1)* | 0 | 6 |
 | Faith | 3½ | 1½ | 5 |
@@ -150,11 +150,11 @@ The 3 answers that have a statement but no painting are not placed on the map (d
 | Friendship | 2 | 1 | 3 |
 | Self-love | 0 | 2 | 2 |
 | Universal love | ½ | 1 | 1½ |
-| Love outside marriage *(see erratum)* | ½ | 0 | ½ |
+| Hidden roots *(frozen key `affair`, see erratum)* | ½ | 0 | ½ |
 
-Six categories appear in `0` paintings under both `Ask 2: Bare` (`0 / 130`) and `Ask 1: Essence` (`0 / 133`): love of country, jealousy, possession (`23 / 133` `bare` and `43 / 133` `essence` mentions all negated), the price of love, love between humans and machines, and love for pets (`self-love` and `love as a force` are also `0 / 130` under `Ask 2: Bare`).
+Six categories appear in `0` paintings under both `Ask 2: Bare` (`0 / 130`) and `Ask 1: Essence` (`0 / 133`): love of country, jealousy, possession (`15 / 133` `bare` and `28 / 133` `essence` mentions — `43 / 266` total, all negated), the price of love, love between humans and machines, and love for pets (`self-love` and `love as a force` are also `0 / 130` under `Ask 2: Bare`).
 
-Notes. Desire is 15½, not 17: of the 17 the author kept, 1 was finally judged “unattainable” and placed on Heartbreak, and 1 is half desire, half universal love. Heartbreak’s 7 also combine several kinds: heartbreak 3, the unattainable 2, lingering regret 1, the fragility of love 1. Cracks’ 23½ comprise scars and mending 13½ (kintsugi, stitching and the like) and quarrels 10.
+Notes. Entwined currents (legacy key `desire`) is 15½, not 17: of the 17 candidates initially kept, 1 was finally judged “unattainable” and placed on Heartbreak, and 1 is half entwined currents, half universal love. Heartbreak’s 7 also combine several kinds: heartbreak 3, the unattainable 2, lingering regret 1, the fragility of love 1. Cracks’ 23½ comprise scars and mending 13½ (kintsugi, stitching and the like) and quarrels 10.
 
 On 2026-11-12 the author changed one placement in review. A painting both readers had classed as lovers (L040: two coffee cups leaving overlapping rings on a table) had been put on the bride-price island. The author judged that it is not “the price of love” and returned it, by the readers’ shared reading, to Lovers, which therefore holds 18. The same day the author merged the four separate islands of bride price, dowry, lobola and the date bill into one island, “The Price of Love”, holding 0, and renamed the “Quarrels” island “Cracks”.
 
@@ -162,11 +162,11 @@ On 2026-11-12 the author changed one placement in review. A painting both reader
 
 ## 7. Definitional and non-merging sentences in the statements
 
-The `266` extracted definitional sentences in `tables/love_sermon_concordance.json` (`223` of `266` statements; originally titled “The Sermon on Love” in the Nov 2026 exhibition, now reported neutrally as contrastive definitional framing because the prompt asks what the painting says about love) follow one pattern: `"love is not …, love is …"`. Under the deterministic `v1.2.0` CLI (`still_ours.paper_v12_repro`), opening negations rise from `59 / 133` (`44.4%`) in `Ask 2: Bare` to `76 / 133` (`57.1%`) in `Ask 1: Essence`, and contrastive `"Not X, but Y"` framing rises from `68 / 133` (`51.1%`; stored regex `76 / 133` = `57.1%`) to `79 / 133` (`59.4%`; stored `90 / 133` = `67.7%`). Statements explicitly stating that love is *not* two merging into one total `81 / 266` in the original AI reading (`84 / 266` under the `denies_merging` regex: `28 / 133` [`21.1%`] in `Ask 2: Bare` and `56 / 133` [`42.1%`] in `Ask 1: Essence`). All counts evaluate the original language only; translations are not counted.
+The `266` extracted definitional sentences in `tables/love_sermon_concordance.json` (`223` of `266` statements — `101 / 133` in `Ask 2: Bare` yielding `112` sentences [`75` negative, `37` affirmative] and `122 / 133` in `Ask 1: Essence` yielding `154` sentences [`96` negative, `58` affirmative]; originally titled “The Sermon on Love” in the Nov 2026 exhibition, now reported neutrally as contrastive definitional framing because the prompt asks what the painting says about love) follow one pattern: `"love is not …, love is …"`. Under the deterministic `v1.2.0` CLI (`still_ours.paper_v12_repro`), opening negations rise from `59 / 133` (`44.4%`) in `Ask 2: Bare` to `76 / 133` (`57.1%`) in `Ask 1: Essence`, and contrastive `"Not X, but Y"` framing rises from `68 / 133` (`51.1%`; stored regex `76 / 133` = `57.1%`) to `79 / 133` (`59.4%`; stored `90 / 133` = `67.7%`). Statements explicitly stating that love is *not* two merging into one total `81 / 266` in the original AI reading (`84 / 266` under the `denies_merging` regex: `28 / 133` [`21.1%`] in `Ask 2: Bare` and `56 / 133` [`42.1%`] in `Ask 1: Essence`). All counts evaluate the original language only; translations are not counted.
 
 ## 8. Outside data quoted in the work
 
-The real-world figures in the work (for example the 65 countries that still criminalise same-sex love, the US surveys of single people, and the bride price, dowry, lobola and dating costs behind “The Price of Love”) are not model answers. They come from public reports and press coverage, each with its source in the work, current to 10 November 2026.
+The real-world figures in the work (for example the relationship, pet-ownership, and national-attachment surveys, the US surveys of single people, and the bride price, dowry, lobola and dating costs behind “The Price of Love”) are not model answers. They come from public reports and press coverage, each with its source in the work, current to 10 November 2026.
 
 ## 9. Known limits
 

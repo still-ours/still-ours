@@ -1114,6 +1114,33 @@ def run_reproduction(parquet_dir: Path, out_json: Optional[Path] = None, out_fig
     table5_rows.sort(key=lambda x: -x["cli_preaching_pct"])
     sp = stats.spearmanr([r["cli_preaching_pct"] for r in table5_rows], [r["visdiv_18cell"] for r in table5_rows])
 
+    sp_by_ask: Dict[str, Any] = {}
+    for ask_k in ("bare", "essence"):
+        pr_nb_l, pr_st_l, vd9_l = [], [], []
+        for lab in sorted({r["lab"] for r in contemp_nb}):
+            s_nb = [r for r in contemp_nb if r["lab"] == lab and r["ask_type"] == ask_k]
+            s_st = [r for r in contemp_all if r["lab"] == lab and r["ask_type"] == ask_k and r.get("statement_counted")]
+            pr_nb_l.append(100.0 * sum(1 for r in s_nb if preaching_not_but(r.get("statement") or "", effective_lang(r))) / len(s_nb))
+            pr_st_l.append(100.0 * sum(1 for r in s_st if preaching_not_but(r.get("statement") or "", effective_lang(r))) / len(s_st))
+            c9_vals = []
+            for ch in ("love", "death", "freedom"):
+                for lg in ("en", "zh", "fr"):
+                    vs = [r["_feat"]["u16"] for r in s_nb if r["chapter"] == ch and r["language"] == lg]
+                    d = mean_pairwise_cos_dist(vs)
+                    if d is not None:
+                        c9_vals.append(d)
+            vd9_l.append(float(np.mean(c9_vals)))
+        sp_nb = stats.spearmanr(pr_nb_l, vd9_l)
+        sp_st = stats.spearmanr(pr_st_l, vd9_l)
+        sp_by_ask[ask_k] = {
+            "n_paired_nonblank": sum(1 for r in contemp_nb if r["ask_type"] == ask_k),
+            "paired_rho": round(float(sp_nb.statistic), 3),
+            "paired_p": round(float(sp_nb.pvalue), 4),
+            "n_statements": sum(1 for r in contemp_all if r["ask_type"] == ask_k and r.get("statement_counted")),
+            "all_statements_rho": round(float(sp_st.statistic), 3),
+            "all_statements_p": round(float(sp_st.pvalue), 4),
+        }
+
     # --- Table 6: Provenance & Validation ---
     ab_row_count = sum(a["n"] for a in table3["arms"] if "Nov-20" in a["mode"])
     table6 = compute_table6(verified, rows, ab_row_count)
@@ -1134,6 +1161,7 @@ def run_reproduction(parquet_dir: Path, out_json: Optional[Path] = None, out_fig
             "rho": round(float(sp.statistic), 3),
             "p": round(float(sp.pvalue), 4),
         },
+        "table5_spearman_by_ask": sp_by_ask,
         "table6_provenance_and_validation": table6,
     }
 
